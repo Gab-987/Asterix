@@ -8,8 +8,8 @@
   <style>
     :root {
       --bg: #050811;
-      --panel: rgba(13, 22, 40, 0.88);
-      --panel-2: rgba(24, 38, 68, 0.92);
+      --panel: rgba(13, 22, 40, 0.9);
+      --panel-2: rgba(24, 38, 68, 0.94);
       --border: rgba(56, 232, 255, 0.28);
       --text: #f3f8ff;
       --muted: #93aed0;
@@ -35,7 +35,7 @@
       gap: 5px;
     }
     .hud {
-      display: grid; grid-template-columns: repeat(5, 1fr) auto auto; gap: 4px; align-items: center;
+      display: grid; grid-template-columns: repeat(5, 1fr) auto auto auto; gap: 4px; align-items: center;
       background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 8px;
       flex-shrink: 0; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
@@ -145,6 +145,9 @@
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
       box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
     }
+    .btn.gold {
+      background: linear-gradient(135deg, #f59e0b, #eab308); color: #070b14; border: none;
+    }
     .btn:disabled { opacity: 0.45; }
     .drag-ghost {
       position: fixed; width: 62px; height: 62px; pointer-events: none; z-index: 999;
@@ -152,14 +155,16 @@
     }
     .drag-ghost .mod-icon { font-size: 26px; }
     .overlay {
-      position: fixed; inset: 0; background: rgba(4,8,16,0.86); display: none;
-      align-items: center; justify-content: center; z-index: 50; padding: 20px;
+      position: fixed; inset: 0; background: rgba(4,8,16,0.88); display: none;
+      align-items: center; justify-content: center; z-index: 50; padding: 18px;
     }
     .overlay.show { display: flex; }
     .modal {
-      width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 10px;
+      width: 100%; max-width: 370px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
+    .modal h2 { margin: 0; font-size: 19px; }
     .card-choices { display: flex; flex-direction: column; gap: 8px; }
     .card-btn {
       background: var(--panel-2); border: 1px solid rgba(250, 204, 21, 0.55);
@@ -168,6 +173,30 @@
     }
     .card-btn strong { font-size: 13px; color: #fef08a; }
     .card-btn span { font-size: 11px; color: var(--muted); }
+    .name-row { display: flex; gap: 6px; }
+    .name-input {
+      flex: 1; min-width: 0;
+      background: #070d1a; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 9px 11px; font-size: 13px; outline: none;
+      user-select: text;
+    }
+    .name-input:focus { border-color: var(--cyan); }
+    .lb-list {
+      display: flex; flex-direction: column; gap: 5px; text-align: left;
+      max-height: 230px; overflow-y: auto;
+    }
+    .lb-item {
+      display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center;
+      background: rgba(7, 13, 26, 0.85); border: 1px solid rgba(147, 174, 208, 0.18);
+      border-radius: 10px; padding: 7px 10px; font-size: 12px;
+    }
+    .lb-item.top1 { border-color: rgba(250, 204, 21, 0.65); background: rgba(250, 204, 21, 0.08); }
+    .lb-rank { font-weight: 900; color: var(--amber); }
+    .lb-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-meta { text-align: right; font-variant-numeric: tabular-nums; }
+    .lb-meta strong { display: block; color: var(--cyan); font-size: 12px; }
+    .lb-meta small { color: var(--muted); font-size: 10px; }
+    .saved-msg { font-size: 11px; color: var(--green); min-height: 15px; }
   </style>
 </head>
 <body>
@@ -178,6 +207,7 @@
       <div class="stat"><span>Energia</span><strong id="hudEnergy">25</strong></div>
       <div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
       <div class="stat"><span>Record</span><strong id="hudBest">0</strong></div>
+      <button class="icon-btn" id="btnBoard" type="button" title="Classifica">🏆</button>
       <button class="icon-btn" id="btnMusic" type="button" title="Musichetta">🎵</button>
       <button class="icon-btn" id="btnSound" type="button" title="Effetti">🔊</button>
     </div>
@@ -217,18 +247,39 @@
     </div>
   </div>
 
+  <div class="overlay" id="lbModal">
+    <div class="modal">
+      <h2>🏆 Classifica</h2>
+      <div class="lb-list" id="lbModalList"></div>
+      <button class="btn primary" id="btnCloseLb" type="button">Chiudi</button>
+    </div>
+  </div>
+
   <div class="overlay" id="gameOver">
     <div class="modal">
       <h2>Scafo Distrutto</h2>
-      <p id="finalStats">Ondata 1 · Score 0</p>
-      <p id="bestStats" style="margin:0;font-size:12px;color:#fde047;">Record: Ondata 1 · Score 0</p>
+      <p id="finalStats" style="margin:0;font-size:13px;color:var(--cyan);font-weight:700;">Ondata 1 · Score 0</p>
+      <div class="name-row">
+        <input class="name-input" id="playerNameInput" type="text" maxlength="16" placeholder="Il tuo nome..." autocomplete="nickname" />
+        <button class="btn gold" id="btnSaveScore" type="button">Salva</button>
+      </div>
+      <div class="saved-msg" id="savedMsg"></div>
+      <div class="lb-list" id="goLbList"></div>
       <button class="btn primary" id="btnRetry" type="button">Rigioca Subito</button>
     </div>
   </div>
 
   <script>
     (function () {
+      // >>> INSERISCI QUI LE TUE CHIAVI SUPABASE PER LA CLASSIFICA GLOBALE <<<
+      const SUPABASE_URL = "";
+      const SUPABASE_ANON_KEY = "";
+      const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
       const STORAGE_KEY = "riftloop_best_v1";
+      const LB_KEY = "riftloop_leaderboard_v1";
+      const NAME_KEY = "riftloop_player_name_v1";
+
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
         bounce: { icon: "🔮", color: "#e879f9" },
@@ -285,6 +336,100 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.best)); } catch (_) {}
       }
 
+      function loadSavedName() {
+        try { return localStorage.getItem(NAME_KEY) || ""; } catch (_) { return ""; }
+      }
+
+      function savePlayerName(name) {
+        try { localStorage.setItem(NAME_KEY, name); } catch (_) {}
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(LB_KEY);
+          if (!raw) return [];
+          const list = JSON.parse(raw);
+          return Array.isArray(list) ? list : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveLeaderboard(list) {
+        try { localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 10))); } catch (_) {}
+      }
+
+      async function fetchLeaderboardRows() {
+        if (!USE_SUPABASE) return loadLeaderboard();
+        try {
+          const res = await fetch(
+            SUPABASE_URL + "/rest/v1/leaderboard?select=name,score,wave&order=score.desc,wave.desc&limit=10",
+            {
+              headers: {
+                apikey: SUPABASE_ANON_KEY,
+                Authorization: "Bearer " + SUPABASE_ANON_KEY
+              }
+            }
+          );
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            saveLeaderboard(rows);
+            return rows;
+          }
+          return loadLeaderboard();
+        } catch (_) {
+          return loadLeaderboard();
+        }
+      }
+
+      async function submitScoreEntry(entry) {
+        const local = loadLeaderboard();
+        local.push(entry);
+        local.sort(function (a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          return b.wave - a.wave;
+        });
+        saveLeaderboard(local);
+
+        if (!USE_SUPABASE) return false;
+        const res = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: "Bearer " + SUPABASE_ANON_KEY,
+            "Content-Type": "application/json",
+            Prefer: "return=representation"
+          },
+          body: JSON.stringify({
+            name: entry.name,
+            score: entry.score,
+            wave: entry.wave
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return true;
+      }
+
+      async function renderLeaderboardInto(el) {
+        const list = await fetchLeaderboardRows();
+        if (!list.length) {
+          el.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">Nessun punteggio salvato ancora.</div>';
+          return;
+        }
+        el.innerHTML = list.map(function (row, idx) {
+          const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : String(idx + 1);
+          const safeName = String(row.name || "Pilota").replace(/[<>&"]/g, "");
+          return (
+            '<div class="lb-item' + (idx === 0 ? " top1" : "") + '">' +
+              '<div class="lb-rank">' + medal + '</div>' +
+              '<div class="lb-name">' + safeName + '</div>' +
+              '<div class="lb-meta"><strong>' + Number(row.score || 0) + '</strong><small>Ondata ' + Number(row.wave || 1) + '</small></div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
       const state = {
         grid: Array(25).fill(null),
         reserve: [null, null, null],
@@ -302,6 +447,7 @@
         combo: 0,
         comboTimer: 0,
         pausedForPerk: false,
+        scoreSavedThisRun: false,
         enemies: [],
         projectiles: [],
         beams: [],
@@ -337,13 +483,13 @@
             const ac = new AC();
             const filter = ac.createBiquadFilter();
             filter.type = "lowpass";
-            filter.frequency.value = 950;
+            filter.frequency.value = 1150;
             filter.Q.value = 1.2;
 
             const delay = ac.createDelay(0.6);
-            delay.delayTime.value = 0.28;
+            delay.delayTime.value = 0.26;
             const fb = ac.createGain();
-            fb.gain.value = 0.26;
+            fb.gain.value = 0.25;
             const wet = ac.createGain();
             wet.gain.value = 0.34;
 
@@ -401,7 +547,7 @@
               osc.frequency.exponentialRampToValueAtTime(130.81, now + times[i] + durs[i]);
             }
             gain.gain.setValueAtTime(0.0001, now + times[i]);
-            gain.gain.linearRampToValueAtTime(0.055, now + times[i] + 0.03);
+            gain.gain.linearRampToValueAtTime(0.06, now + times[i] + 0.03);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + times[i] + durs[i]);
             osc.connect(gain);
             gain.connect(ac.destination);
@@ -428,7 +574,7 @@
             osc.type = i >= 3 ? "triangle" : "sine";
             osc.frequency.setValueAtTime(notes[i], now + times[i]);
             gain.gain.setValueAtTime(0.0001, now + times[i]);
-            gain.gain.linearRampToValueAtTime(0.05, now + times[i] + 0.02);
+            gain.gain.linearRampToValueAtTime(0.055, now + times[i] + 0.02);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + times[i] + durs[i]);
             osc.connect(gain);
             gain.connect(ac.destination);
@@ -467,7 +613,7 @@
           const now = ac.currentTime;
 
           if (state.musicFilter) {
-            state.musicFilter.frequency.setTargetAtTime(680 + t * 2600, now, 0.08);
+            state.musicFilter.frequency.setTargetAtTime(860 + t * 2600, now, 0.08);
             state.musicFilter.Q.setTargetAtTime(1.1 + t * 4.2, now, 0.08);
           }
 
@@ -480,7 +626,7 @@
               pad.frequency.setValueAtTime(padNotes[n], now);
               const dur = Math.max(0.9, 1.9 - t * 0.7);
               padGain.gain.setValueAtTime(0.0001, now);
-              padGain.gain.linearRampToValueAtTime(0.016, now + 0.25);
+              padGain.gain.linearRampToValueAtTime(0.028, now + 0.2);
               padGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
               pad.connect(padGain);
               padGain.connect(state.musicBus);
@@ -500,7 +646,7 @@
           lead.frequency.setValueAtTime(note, now);
           const noteDur = 0.22 - t * 0.08;
           leadGain.gain.setValueAtTime(0.0001, now);
-          leadGain.gain.linearRampToValueAtTime(0.016 + t * 0.012, now + 0.02);
+          leadGain.gain.linearRampToValueAtTime(0.026 + t * 0.015, now + 0.02);
           leadGain.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
           lead.connect(leadGain);
           leadGain.connect(state.musicBus);
@@ -513,7 +659,7 @@
             bass.type = t > 0.6 ? "triangle" : "sine";
             const bassFreq = (t > 0.78 && idxInBar === 6) ? BASS_ROOTS[bar] * 1.5 : BASS_ROOTS[bar];
             bass.frequency.setValueAtTime(bassFreq, now);
-            bassGain.gain.setValueAtTime(0.024 + t * 0.025, now);
+            bassGain.gain.setValueAtTime(0.035 + t * 0.03, now);
             bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
             bass.connect(bassGain);
             bassGain.connect(state.musicBus);
@@ -527,7 +673,7 @@
             pulse.type = "sine";
             pulse.frequency.setValueAtTime(115 + t * 45, now);
             pulse.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-            pGain.gain.setValueAtTime(0.02 + t * 0.03, now);
+            pGain.gain.setValueAtTime(0.025 + t * 0.035, now);
             pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
             pulse.connect(pGain);
             pGain.connect(ac.destination);
@@ -839,415 +985,5 @@
           x: 28 + Math.random() * Math.max(20, w - 56),
           y: -22,
           r: radius,
-          hp: hpBase,
-          maxHp: hpBase,
-          speed: (26 + Math.min(42, state.wave * 2.0)) * (isFast ? 1.45 : 1),
-          sides: sides,
-          rot: Math.random() * Math.PI * 2
-        });
-      }
-
-      function fireModules(dt) {
-        const multShots = state.modifierIdx === 1 ? 2 : 1;
-        const cannons = getActiveCannons();
-        for (let c = 0; c < cannons.length; c++) {
-          const item = cannons[c];
-          const mod = item.mod;
-          const pos = getCannonPos(c, cannons.length);
-          mod.recoil = Math.max(0, (mod.recoil || 0) - dt * 4.5);
-
-          const syn = getSynergyCount(item.idx);
-          mod.cooldown -= dt * state.fireRateMult * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
-
-          if (mod.type === "heal") {
-            if (mod.cooldown <= 0) {
-              mod.cooldown = 3.2;
-              mod.recoil = 0.6;
-              state.hp = Math.min(state.maxHp, state.hp + mod.tier * 2.5);
-              spawnText(pos.x, pos.y - 26, "+" + (mod.tier * 2.5).toFixed(0), "#22e584");
-            }
-            continue;
-          }
-
-          if (!state.enemies.length) {
-            mod.aimAngle += (-Math.PI / 2 - mod.aimAngle) * Math.min(1, dt * 6);
-            continue;
-          }
-
-          const target = state.enemies[0];
-          const ang = Math.atan2(target.y - pos.y, target.x - pos.x);
-          mod.aimAngle = ang;
-
-          if (mod.cooldown > 0) continue;
-
-          const rareMult = mod.rare ? 1.3 : 1;
-          if (mod.type === "laser") {
-            mod.cooldown = 1.1;
-            mod.recoil = 1;
-            const dmg = mod.tier * 11 * rareMult * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
-            target.hp -= dmg;
-            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: mod.rare ? "#fde047" : "#38e8ff", life: 0.16 });
-            spawnText(target.x, target.y - target.r - 12, String(Math.round(dmg)), "#38e8ff");
-          } else if (mod.type === "bounce") {
-            mod.cooldown = 1.35;
-            mod.recoil = 1;
-            const extraBarrels = mod.tier >= 5 ? 2 : (mod.tier >= 3 ? 1 : 0);
-            const shots = multShots + extraBarrels;
-            for (let s = 0; s < shots; s++) {
-              const sp = (s - (shots - 1) / 2) * 0.18;
-              state.projectiles.push({
-                x: pos.x,
-                y: pos.y - 10,
-                vx: Math.cos(ang + sp) * 265,
-                vy: Math.sin(ang + sp) * 265,
-                dmg: mod.tier * 9 * rareMult,
-                bounces: 2 + Math.floor(mod.tier / 3),
-                color: mod.rare ? "#fde047" : "#e879f9"
-              });
-            }
-          } else if (mod.type === "pulse") {
-            mod.cooldown = 1.9;
-            mod.recoil = 1.15;
-            const dmg = mod.tier * 13 * rareMult;
-            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
-            state.enemies.forEach(function (e) {
-              if (Math.hypot(e.x - target.x, e.y - target.y) < 105 + mod.tier * 6) {
-                e.hp -= dmg;
-                for (let k = 0; k < 4; k++) state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
-              }
-            });
-            spawnText(target.x, target.y - target.r - 16, "AOE " + Math.round(dmg), "#ffb020");
-          }
-        }
-      }
-
-      function updateArena(dt) {
-        if (state.gameOver || state.pausedForPerk || !canvas) return;
-        state.time += dt;
-        computeTension();
-
-        if (state.comboTimer > 0) {
-          state.comboTimer -= dt;
-          if (state.comboTimer <= 0) state.combo = 0;
-        }
-
-        const beatInterval = 0.42 - state.tension * 0.22;
-        state.musicTimer += dt;
-        if (state.musicTimer >= beatInterval) {
-          state.musicTimer = 0;
-          playMusicStep();
-        }
-
-        for (let s = 0; s < stars.length; s++) {
-          stars[s].y += stars[s].speed * dt;
-          if (stars[s].y > 1) { stars[s].y = 0; stars[s].x = Math.random(); }
-        }
-
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const cw = Math.max(1, Math.floor(rect.width));
-        const ch = Math.max(1, Math.floor(rect.height));
-        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-
-        state.spawnTimer += dt;
-        if (state.spawnTimer >= state.spawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
-
-        state.waveTimer += dt;
-        if (state.waveTimer >= 12) {
-          state.waveTimer = 0;
-          state.wave += 1;
-          saveBest();
-          state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
-          document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
-          if (state.wave % 5 === 0) {
-            playTriumphFanfare();
-            openPerkModal();
-          }
-        }
-        if (Math.random() < dt * (0.65 + state.wave * 0.08)) spawnEnemy();
-        fireModules(dt);
-
-        for (let i = 0; i < state.projectiles.length; i++) {
-          const p = state.projectiles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          if (p.x < 8 || p.x > canvas.width - 8) { p.vx *= -1; p.bounces--; }
-          if (p.y < 8) { p.vy *= -1; p.bounces--; }
-          for (let j = 0; j < state.enemies.length; j++) {
-            const e = state.enemies[j];
-            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 7) {
-              e.hp -= p.dmg;
-              p.bounces--;
-              spawnText(e.x, e.y - e.r - 10, String(Math.round(p.dmg)), p.color);
-              break;
-            }
-          }
-        }
-        state.projectiles = state.projectiles.filter(function (p) { return p.bounces > 0 && p.y < canvas.height + 20; });
-
-        for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i];
-          e.y += e.speed * dt;
-          e.rot += dt * (e.sides === 6 ? 0.7 : 1.3);
-          if (e.y >= canvas.height - 16) {
-            state.hp -= Math.max(4, e.sides * 1.5);
-            state.shake = 8;
-            e.hp = 0;
-            playTone(140, 0.16, "sawtooth", 0.08);
-          }
-        }
-        state.enemies = state.enemies.filter(function (e) {
-          if (e.hp <= 0) {
-            if (e.y < canvas.height - 16) {
-              state.score += 10 * state.wave;
-              state.energy += 2;
-              saveBest();
-              for (let k = 0; k < 8; k++) state.particles.push({ x: e.x, y: e.y, life: 0.4, color: e.sides === 6 ? "#fb7185" : "#38e8ff" });
-            }
-            return false;
-          }
-          return true;
-        });
-
-        state.beams.forEach(function (b) { b.life -= dt; });
-        state.beams = state.beams.filter(function (b) { return b.life > 0; });
-        state.particles.forEach(function (p) { p.life -= dt; });
-        state.particles = state.particles.filter(function (p) { return p.life > 0; });
-        state.texts.forEach(function (t) { t.y -= 28 * dt; t.life -= dt; });
-        state.texts = state.texts.filter(function (t) { return t.life > 0; });
-        state.shake = Math.max(0, state.shake - dt * 28);
-
-        if (state.hp <= 0) {
-          state.hp = 0;
-          state.gameOver = true;
-          saveBest();
-          if (!state.gameOverPlayed) {
-            state.gameOverPlayed = true;
-            playGameOverJingle();
-          }
-          document.getElementById("finalStats").textContent = "Ondata " + state.wave + " · Score " + state.score;
-          document.getElementById("bestStats").textContent = "Record: Ondata " + state.best.wave + " · Score " + state.best.score;
-          document.getElementById("gameOver").classList.add("show");
-        }
-      }
-
-      function drawBackdrop() {
-        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grad.addColorStop(0, "#050916");
-        grad.addColorStop(0.6, state.tension > 0.6 ? "#1b0d24" : "#081226");
-        grad.addColorStop(1, state.tension > 0.6 ? "#2a0e22" : "#0d1a33");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.strokeStyle = state.tension > 0.6 ? "rgba(244, 63, 94, 0.08)" : "rgba(56, 232, 255, 0.06)";
-        ctx.lineWidth = 1;
-        const step = 36;
-        const offset = (state.time * (14 + state.tension * 28)) % step;
-        for (let y = offset; y < canvas.height - 28; y += step) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-        }
-        for (let x = 0; x < canvas.width; x += step) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height - 28); ctx.stroke();
-        }
-
-        for (let s = 0; s < stars.length; s++) {
-          const st = stars[s];
-          ctx.fillStyle = "rgba(224, 242, 254, " + st.alpha + ")";
-          ctx.beginPath();
-          ctx.arc(st.x * canvas.width, st.y * canvas.height, st.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      function drawCannons() {
-        const cannons = getActiveCannons();
-        for (let c = 0; c < cannons.length; c++) {
-          const item = cannons[c];
-          const mod = item.mod;
-          const pos = getCannonPos(c, cannons.length);
-          const color = mod.rare ? "#fde047" : TYPES[mod.type].color;
-          const tier = mod.tier;
-          const scale = 1 + (tier - 1) * 0.11;
-          const recoilPx = (mod.recoil || 0) * 6;
-          const barrels = tier >= 6 ? 3 : (tier >= 3 ? 2 : 1);
-
-          ctx.save();
-          ctx.translate(pos.x, pos.y);
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 10 + tier * 2;
-
-          const baseR = 10 * Math.min(1.65, scale);
-          ctx.fillStyle = "#0e1a30";
-          ctx.strokeStyle = color;
-          ctx.lineWidth = tier >= 4 ? 2.8 : 1.8;
-          ctx.beginPath();
-          ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.rotate((mod.aimAngle || -Math.PI / 2) + Math.PI / 2);
-          const barrelLen = (15 + tier * 2.2) - recoilPx;
-          const barrelW = tier >= 5 ? 5.5 : 4;
-          ctx.fillStyle = color;
-
-          if (barrels === 1) {
-            ctx.fillRect(-barrelW / 2, -barrelLen, barrelW, barrelLen);
-          } else if (barrels === 2) {
-            ctx.fillRect(-barrelW - 1.5, -barrelLen, barrelW * 0.85, barrelLen);
-            ctx.fillRect(1.5, -barrelLen, barrelW * 0.85, barrelLen);
-          } else {
-            ctx.fillRect(-barrelW * 1.4, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
-            ctx.fillRect(-barrelW * 0.37, -barrelLen * 1.08, barrelW * 0.75, barrelLen * 1.08);
-            ctx.fillRect(barrelW * 0.65, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
-          }
-
-          ctx.restore();
-
-          ctx.font = "800 9px system-ui";
-          ctx.textAlign = "center";
-          ctx.fillStyle = mod.overclock ? "#ffb020" : "#e2e8f0";
-          ctx.fillText("T" + tier + (mod.overclock ? "⚡" : ""), pos.x, canvas.height - 2);
-        }
-      }
-
-      function drawArena() {
-        if (!ctx) return;
-        ctx.save();
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-
-        drawBackdrop();
-
-        ctx.strokeStyle = state.tension > 0.65 ? "rgba(244, 63, 94, 0.55)" : "rgba(56, 232, 255, 0.34)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height - 28);
-        ctx.lineTo(canvas.width, canvas.height - 28);
-        ctx.stroke();
-
-        for (let i = 0; i < state.beams.length; i++) {
-          const b = state.beams[i];
-          ctx.save(); ctx.shadowColor = b.color; ctx.shadowBlur = 14; ctx.strokeStyle = b.color; ctx.lineWidth = 4.5;
-          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore();
-        }
-        for (let i = 0; i < state.projectiles.length; i++) {
-          const p = state.projectiles[i];
-          ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        }
-        for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i];
-          const fill = e.sides === 6 ? "#f43f5e" : "#6366f1";
-          ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0);
-          ctx.shadowColor = fill; ctx.shadowBlur = 14; ctx.fillStyle = fill; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let s = 0; s < e.sides; s++) {
-            const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
-            const px = Math.cos(ang) * e.r, py = Math.sin(ang) * e.r;
-            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-
-          const barW = e.r * 1.9, barH = 4.5;
-          const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-          ctx.fillStyle = "rgba(6, 10, 18, 0.88)"; ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW, barH);
-          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020"; ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW * hpRatio, barH);
-        }
-
-        drawCannons();
-
-        for (let i = 0; i < state.particles.length; i++) {
-          const pt = state.particles[i];
-          ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life * 2.4);
-          ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-        }
-        ctx.font = "800 14px system-ui"; ctx.textAlign = "center";
-        for (let i = 0; i < state.texts.length; i++) {
-          const t = state.texts[i];
-          ctx.fillStyle = t.color; ctx.globalAlpha = Math.max(0, t.life);
-          ctx.fillText(t.text, t.x, t.y); ctx.globalAlpha = 1;
-        }
-        ctx.restore();
-      }
-
-      function renderHud() {
-        document.getElementById("hudWave").textContent = String(state.wave);
-        document.getElementById("hudHp").textContent = String(Math.ceil(state.hp));
-        document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
-        document.getElementById("hudScore").textContent = String(state.score);
-        document.getElementById("hudBest").textContent = String(state.best.score);
-        const comboEl = document.getElementById("comboBadge");
-        comboEl.classList.toggle("show", state.combo >= 2);
-        comboEl.textContent = "COMBO x" + state.combo;
-        const rem = Math.max(0, state.spawnInterval - state.spawnTimer);
-        document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
-        document.getElementById("spawnBar").style.width = ((state.spawnTimer / state.spawnInterval) * 100) + "%";
-        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver || state.pausedForPerk;
-      }
-
-      document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.energy < 10 || state.gameOver || state.pausedForPerk) return;
-        state.energy -= 10;
-        addModuleSafe(createModule(1));
-        playTone(520, 0.08, "sine", 0.06);
-        renderHud();
-      });
-
-      document.getElementById("btnSurge").addEventListener("click", function () {
-        if (state.gameOver || state.pausedForPerk) return;
-        const freeStall = !hasAnyMerge();
-        if (!freeStall && state.energy < 12) return;
-        if (!freeStall) state.energy -= 12;
-        addModuleSafe(createModule(freeStall ? 2 : 1, freeStall));
-        state.shake = 4;
-        playTone(740, 0.12, "triangle", 0.07);
-        renderHud();
-      });
-
-      document.getElementById("btnMusic").addEventListener("click", function (e) {
-        state.music = !state.music;
-        e.currentTarget.classList.toggle("off", !state.music);
-        if (state.music) ensureAudio();
-      });
-
-      document.getElementById("btnSound").addEventListener("click", function (e) {
-        state.sound = !state.sound;
-        e.currentTarget.textContent = state.sound ? "🔊" : "🔇";
-        e.currentTarget.classList.toggle("off", !state.sound);
-      });
-
-      document.getElementById("btnRetry").addEventListener("click", resetGame);
-
-      function resetGame() {
-        state.grid = Array(25).fill(null);
-        state.reserve = [null, null, null];
-        state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
-        state.wave = 1; state.waveTimer = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
-        state.fireRateMult = 1; state.modifierIdx = 0; state.tension = 0;
-        state.combo = 0; state.comboTimer = 0; state.pausedForPerk = false;
-        state.enemies = []; state.projectiles = []; state.beams = []; state.particles = []; state.texts = [];
-        state.gameOver = false; state.gameOverPlayed = false;
-        document.getElementById("riftBadge").textContent = MODIFIERS[0];
-        document.getElementById("perkModal").classList.remove("show");
-        document.getElementById("gameOver").classList.remove("show");
-        state.grid[12] = createModule(1);
-        state.grid[13] = createModule(1);
-        renderBoard(); renderHud();
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        try {
-          const dt = Math.min(0.05, (now - last) / 1000);
-          last = now;
-          updateArena(dt); drawArena(); renderHud();
-        } catch (_) {}
-        requestAnimationFrame(loop);
-      }
-
-      buildGridDom();
-      resetGame();
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
+          baseR: radius,
+          hp: hpBase
