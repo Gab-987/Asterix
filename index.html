@@ -28,12 +28,13 @@
     .app {
       width: 100%; max-width: 520px; height: 100dvh; margin: 0 auto;
       display: flex; flex-direction: column;
-      padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
-      gap: 8px;
+      padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 6px);
+      gap: 6px;
     }
     .hud {
       display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px;
+      flex-shrink: 0;
     }
     .stat span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .stat strong { font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -42,7 +43,7 @@
       border-radius: 9px; padding: 6px 9px; font-size: 13px; cursor: pointer;
     }
     .arena-wrap {
-      position: relative; flex: 1 1 0; min-height: 130px;
+      position: relative; flex: 1.85 1 0; min-height: 220px;
       background: #060a12; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
     }
     canvas { width: 100%; height: 100%; display: block; }
@@ -52,32 +53,32 @@
       color: #e9d5ff; font-size: 11px; padding: 4px 8px; border-radius: 999px; pointer-events: none;
     }
     .spawn-bar-wrap {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px;
-      display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 6px 10px;
+      display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;
     }
-    .spawn-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-    .progress { height: 6px; background: #0a101d; border-radius: 999px; overflow: hidden; }
+    .spawn-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .progress { height: 5px; background: #0a101d; border-radius: 999px; overflow: hidden; }
     .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
     .board-card {
       position: relative; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 8px; flex-shrink: 0;
+      border-radius: 12px; padding: 6px; flex-shrink: 0; max-width: 360px; width: 100%; align-self: center;
     }
     .synergy-svg {
-      position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px);
+      position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px);
       pointer-events: none; z-index: 2;
     }
     .grid {
-      position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; z-index: 1;
+      position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 1;
     }
     .cell {
-      aspect-ratio: 1 / 1; min-height: 44px;
+      aspect-ratio: 1 / 1; min-height: 36px;
       background: #0a1220; border: 1px solid rgba(142, 166, 196, 0.2);
-      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
     }
     .cell.drop-ok { border-color: var(--green); }
     .cell.drop-merge { border-color: var(--amber); }
     .module {
-      width: 88%; height: 88%; border-radius: 9px;
+      width: 88%; height: 88%; border-radius: 8px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-weight: 700; cursor: grab; touch-action: none;
       border: 1px solid rgba(255,255,255,0.25); position: relative;
@@ -91,12 +92,12 @@
       background: var(--amber); color: #08101c; font-size: 9px; font-weight: 900;
       padding: 1px 4px; border-radius: 6px;
     }
-    .mod-icon { font-size: 16px; line-height: 1; }
-    .mod-tier { font-size: 10px; }
+    .mod-icon { font-size: 15px; line-height: 1; }
+    .mod-tier { font-size: 9px; }
     .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.95fr; gap: 6px; flex-shrink: 0; }
     .reserve-slot {
       background: var(--panel); border: 1px dashed rgba(142,166,196,0.3);
-      border-radius: 11px; min-height: 54px; display: flex; align-items: center; justify-content: center; padding: 4px;
+      border-radius: 11px; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 3px;
     }
     .trash {
       background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.45);
@@ -461,12 +462,14 @@
         const isFast = state.modifierIdx === 2;
         const hpBase = (28 + state.wave * 14) * (isHeavy ? 1.55 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
+        const radius = sides === 6 ? 23 : 17;
         state.enemies.push({
-          x: 24 + Math.random() * (w - 48),
-          y: -16,
-          r: sides === 6 ? 18 : 13,
+          x: 28 + Math.random() * Math.max(20, w - 56),
+          y: -22,
+          r: radius,
           hp: hpBase,
-          speed: (28 + Math.min(45, state.wave * 2.2)) * (isFast ? 1.45 : 1),
+          maxHp: hpBase,
+          speed: (26 + Math.min(42, state.wave * 2.0)) * (isFast ? 1.45 : 1),
           sides: sides
         });
       }
@@ -490,8 +493,8 @@
             mod.cooldown = 1.1;
             const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1);
             target.hp -= dmg;
-            state.beams.push({ x1: canvas.width * 0.5, y1: canvas.height - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.14 });
-            spawnText(target.x, target.y - 10, String(Math.round(dmg)), "#38e8ff");
+            state.beams.push({ x1: canvas.width * 0.5, y1: canvas.height - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.16 });
+            spawnText(target.x, target.y - target.r - 12, String(Math.round(dmg)), "#38e8ff");
           } else if (mod.type === "bounce") {
             mod.cooldown = 1.35;
             for (let s = 0; s < multShots; s++) {
@@ -510,12 +513,12 @@
             mod.cooldown = 1.9;
             const dmg = mod.tier * 13;
             state.enemies.forEach(function (e) {
-              if (Math.hypot(e.x - target.x, e.y - target.y) < 95) {
+              if (Math.hypot(e.x - target.x, e.y - target.y) < 105) {
                 e.hp -= dmg;
                 state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
               }
             });
-            spawnText(target.x, target.y - 14, "AOE " + Math.round(dmg), "#ffb020");
+            spawnText(target.x, target.y - target.r - 16, "AOE " + Math.round(dmg), "#ffb020");
           }
         }
       }
@@ -548,10 +551,10 @@
           if (p.y < 8) { p.vy *= -1; p.bounces--; }
           for (let j = 0; j < state.enemies.length; j++) {
             const e = state.enemies[j];
-            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 6) {
+            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 7) {
               e.hp -= p.dmg;
               p.bounces--;
-              spawnText(e.x, e.y - 8, String(Math.round(p.dmg)), p.color);
+              spawnText(e.x, e.y - e.r - 10, String(Math.round(p.dmg)), p.color);
               break;
             }
           }
@@ -573,7 +576,7 @@
             if (e.y < canvas.height - 12) {
               state.score += 10 * state.wave;
               state.energy += 2;
-              for (let k = 0; k < 5; k++) state.particles.push({ x: e.x, y: e.y, life: 0.35, color: "#38e8ff" });
+              for (let k = 0; k < 6; k++) state.particles.push({ x: e.x, y: e.y, life: 0.35, color: "#38e8ff" });
             }
             return false;
           }
@@ -601,10 +604,11 @@
         ctx.save();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+
         for (let i = 0; i < state.beams.length; i++) {
           const b = state.beams[i];
           ctx.strokeStyle = b.color;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 4.5;
           ctx.beginPath();
           ctx.moveTo(b.x1, b.y1);
           ctx.lineTo(b.x2, b.y2);
@@ -614,14 +618,14 @@
           const p = state.projectiles[i];
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
           ctx.fill();
         }
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
           ctx.fillStyle = e.sides === 6 ? "#f43f5e" : "#6366f1";
           ctx.strokeStyle = "#e0e7ff";
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 2;
           ctx.beginPath();
           for (let s = 0; s < e.sides; s++) {
             const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
@@ -632,15 +636,24 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+
+          // Barra HP sopra il nemico
+          const barW = e.r * 1.9;
+          const barH = 4;
+          const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+          ctx.fillStyle = "rgba(6, 10, 18, 0.85)";
+          ctx.fillRect(e.x - barW / 2, e.y - e.r - 9, barW, barH);
+          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020";
+          ctx.fillRect(e.x - barW / 2, e.y - e.r - 9, barW * hpRatio, barH);
         }
         for (let i = 0; i < state.particles.length; i++) {
           const pt = state.particles[i];
           ctx.fillStyle = pt.color;
           ctx.globalAlpha = Math.max(0, pt.life * 2.5);
-          ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+          ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
           ctx.globalAlpha = 1;
         }
-        ctx.font = "bold 12px system-ui";
+        ctx.font = "800 14px system-ui";
         ctx.textAlign = "center";
         for (let i = 0; i < state.texts.length; i++) {
           const t = state.texts[i];
