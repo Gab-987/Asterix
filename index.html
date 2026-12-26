@@ -542,15 +542,15 @@
             const ac = new AC();
             const filter = ac.createBiquadFilter();
             filter.type = "lowpass";
-            filter.frequency.value = 1150;
-            filter.Q.value = 1.2;
+            filter.frequency.value = 1300;
+            filter.Q.value = 0.65;
 
             const delay = ac.createDelay(0.6);
-            delay.delayTime.value = 0.26;
+            delay.delayTime.value = 0.22;
             const fb = ac.createGain();
-            fb.gain.value = 0.14;
+            fb.gain.value = 0.05;
             const wet = ac.createGain();
-            wet.gain.value = 0.2;
+            wet.gain.value = 0.07;
 
             filter.connect(ac.destination);
             filter.connect(delay);
@@ -672,20 +672,20 @@
           const now = ac.currentTime;
 
           if (state.musicFilter) {
-            state.musicFilter.frequency.setTargetAtTime(860 + t * 2600, now, 0.08);
-            state.musicFilter.Q.setTargetAtTime(1.1 + t * 4.2, now, 0.08);
+            state.musicFilter.frequency.setTargetAtTime(950 + t * 900, now, 0.25);
+            state.musicFilter.Q.setTargetAtTime(0.65, now, 0.25);
           }
 
           if (idxInBar === 0) {
-            const padNotes = t > 0.65 ? [chord[0], chord[1], chord[3]] : [chord[0], chord[2]];
+            const padNotes = [chord[0], chord[2]];
             for (let n = 0; n < padNotes.length; n++) {
               const pad = ac.createOscillator();
               const padGain = ac.createGain();
               pad.type = "sine";
               pad.frequency.setValueAtTime(padNotes[n], now);
-              const dur = Math.max(0.9, 1.9 - t * 0.7);
+              const dur = 1.6;
               padGain.gain.setValueAtTime(0.0001, now);
-              padGain.gain.linearRampToValueAtTime(0.028, now + 0.2);
+              padGain.gain.linearRampToValueAtTime(0.024, now + 0.22);
               padGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
               pad.connect(padGain);
               padGain.connect(state.musicBus);
@@ -695,35 +695,31 @@
           }
 
           const arpSlot = ARP_PATTERN[idxInBar];
-          let note = chord[arpSlot % chord.length];
-          if (bar === 3 && idxInBar >= 5) note *= t > 0.5 ? 1.5 : 1.125;
-          if (t > 0.72 && idxInBar % 2 === 1) note *= 2;
-
+          const note = chord[arpSlot % chord.length];
           const lead = ac.createOscillator();
           const leadGain = ac.createGain();
-          lead.type = t > 0.55 ? "sawtooth" : "triangle";
+          lead.type = "triangle";
           lead.frequency.setValueAtTime(note, now);
-          const noteDur = 0.22 - t * 0.08;
+          const noteDur = 0.2;
           leadGain.gain.setValueAtTime(0.0001, now);
-          leadGain.gain.linearRampToValueAtTime(0.026 + t * 0.015, now + 0.02);
+          leadGain.gain.linearRampToValueAtTime(0.022, now + 0.02);
           leadGain.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
           lead.connect(leadGain);
           leadGain.connect(state.musicBus);
           lead.start(now);
           lead.stop(now + noteDur + 0.03);
 
-          if (idxInBar === 0 || idxInBar === 4 || (t > 0.52 && idxInBar % 2 === 0)) {
+          if (idxInBar === 0 || idxInBar === 4) {
             const bass = ac.createOscillator();
             const bassGain = ac.createGain();
-            bass.type = t > 0.6 ? "triangle" : "sine";
-            const bassFreq = (t > 0.78 && idxInBar === 6) ? BASS_ROOTS[bar] * 1.5 : BASS_ROOTS[bar];
-            bass.frequency.setValueAtTime(bassFreq, now);
-            bassGain.gain.setValueAtTime(0.035 + t * 0.03, now);
-            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+            bass.type = "sine";
+            bass.frequency.setValueAtTime(BASS_ROOTS[bar], now);
+            bassGain.gain.setValueAtTime(0.032, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
             bass.connect(bassGain);
             bassGain.connect(state.musicBus);
             bass.start(now);
-            bass.stop(now + 0.36);
+            bass.stop(now + 0.34);
           }
 
           state.musicStep++;
