@@ -3,25 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="theme-color" content="#050811" />
   <title>RiftLoop: Merge Survivors</title>
   <style>
     :root {
-      --bg: #070b14;
-      --panel: #0e1626;
-      --panel-2: #142036;
-      --border: rgba(120, 210, 255, 0.22);
-      --text: #eef6ff;
-      --muted: #8ea6c4;
+      --bg: #050811;
+      --panel: rgba(13, 22, 40, 0.88);
+      --panel-2: rgba(24, 38, 68, 0.92);
+      --border: rgba(56, 232, 255, 0.28);
+      --text: #f3f8ff;
+      --muted: #93aed0;
       --cyan: #38e8ff;
-      --violet: #a855f7;
+      --violet: #b85cff;
       --amber: #ffb020;
       --green: #22e584;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: radial-gradient(circle at 50% 0%, #12213d 0%, var(--bg) 65%);
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(168, 85, 247, 0.24), transparent 52%),
+        radial-gradient(ellipse at 85% 20%, rgba(56, 232, 255, 0.14), transparent 45%),
+        var(--bg);
       color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden; touch-action: none;
     }
@@ -32,36 +35,45 @@
       gap: 5px;
     }
     .hud {
-      display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 6px 9px;
-      flex-shrink: 0;
+      display: grid; grid-template-columns: repeat(4, 1fr) auto auto; gap: 5px; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 9px;
+      flex-shrink: 0; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
-    .stat span { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; }
-    .stat strong { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat strong { font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(56, 232, 255, 0.25); }
     .icon-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 8px; padding: 5px 8px; font-size: 13px; cursor: pointer;
+      border-radius: 9px; padding: 5px 8px; font-size: 13px; cursor: pointer;
     }
+    .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
-      position: relative; flex: 2.6 1 0; min-height: 280px;
-      background: #060a12; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+      position: relative; flex: 2.65 1 0; min-height: 280px;
+      background: #040710; border: 1px solid rgba(56, 232, 255, 0.35);
+      border-radius: 15px; overflow: hidden;
+      box-shadow: inset 0 0 40px rgba(14, 165, 233, 0.12), 0 8px 28px rgba(0, 0, 0, 0.5);
     }
     canvas { width: 100%; height: 100%; display: block; }
     .rift-badge {
       position: absolute; top: 8px; left: 8px;
-      background: rgba(10, 18, 34, 0.85); border: 1px solid rgba(168, 85, 247, 0.45);
-      color: #e9d5ff; font-size: 11px; padding: 4px 8px; border-radius: 999px; pointer-events: none;
+      background: rgba(12, 18, 36, 0.85); border: 1px solid rgba(184, 92, 255, 0.6);
+      color: #f3e8ff; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      pointer-events: none; box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
     }
     .spawn-bar-wrap {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px;
-      display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 5px 9px;
+      display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;
     }
     .spawn-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
-    .progress { height: 4px; background: #0a101d; border-radius: 999px; overflow: hidden; }
-    .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+    .progress { height: 5px; background: #070d1a; border-radius: 999px; overflow: hidden; }
+    .progress > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--amber));
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.6);
+    }
     .board-card {
       position: relative; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 5px; flex-shrink: 0; max-width: 340px; width: 100%; align-self: center;
+      border-radius: 13px; padding: 5px; flex-shrink: 0; max-width: 344px; width: 100%; align-self: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .synergy-svg {
       position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px);
@@ -72,50 +84,55 @@
     }
     .cell {
       aspect-ratio: 1 / 1; min-height: 34px;
-      background: #0a1220; border: 1px solid rgba(142, 166, 196, 0.2);
+      background: linear-gradient(180deg, rgba(16, 27, 49, 0.9), rgba(8, 14, 26, 0.95));
+      border: 1px solid rgba(147, 174, 208, 0.22);
       border-radius: 8px; display: flex; align-items: center; justify-content: center;
     }
-    .cell.drop-ok { border-color: var(--green); }
-    .cell.drop-merge { border-color: var(--amber); }
+    .cell.drop-ok { border-color: var(--green); box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35); }
+    .cell.drop-merge { border-color: var(--amber); box-shadow: inset 0 0 12px rgba(255, 176, 32, 0.45); }
     .module {
       width: 94%; height: 94%; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; cursor: grab; touch-action: none;
-      border: 1px solid rgba(255,255,255,0.28); position: relative;
+      border: 1px solid rgba(255,255,255,0.34); position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     }
-    .module[data-type="laser"] { background: linear-gradient(145deg, #06b6d4, #1d4ed8); }
-    .module[data-type="bounce"] { background: linear-gradient(145deg, #a855f7, #db2777); }
-    .module[data-type="pulse"] { background: linear-gradient(145deg, #f59e0b, #ea580c); }
-    .module[data-type="heal"] { background: linear-gradient(145deg, #10b981, #047857); }
+    .module[data-type="laser"] { background: linear-gradient(145deg, #22d3ee, #1d4ed8); }
+    .module[data-type="bounce"] { background: linear-gradient(145deg, #c084fc, #db2777); }
+    .module[data-type="pulse"] { background: linear-gradient(145deg, #fbbf24, #ea580c); }
+    .module[data-type="heal"] { background: linear-gradient(145deg, #34d399, #047857); }
     .module.overclock::after {
       content: "2x"; position: absolute; top: -4px; right: -4px;
       background: var(--amber); color: #08101c; font-size: 8px; font-weight: 900;
-      padding: 1px 3px; border-radius: 5px;
+      padding: 1px 3px; border-radius: 5px; box-shadow: 0 0 8px rgba(255, 176, 32, 0.8);
     }
-    .mod-icon { font-size: 21px; line-height: 1; }
+    .mod-icon { font-size: 21px; line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
     .mod-tier {
       position: absolute; bottom: 1px; right: 3px;
       font-size: 8px; font-weight: 900; line-height: 1;
-      background: rgba(6, 10, 18, 0.72); padding: 1px 3px; border-radius: 4px;
+      background: rgba(5, 8, 17, 0.78); padding: 1px 3px; border-radius: 4px;
     }
     .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 5px; flex-shrink: 0; }
     .reserve-slot {
-      background: var(--panel); border: 1px dashed rgba(142,166,196,0.3);
+      background: var(--panel); border: 1px dashed rgba(147,174,208,0.34);
       border-radius: 10px; min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 3px;
     }
     .reserve-slot .mod-icon { font-size: 20px; }
     .trash {
-      background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.45);
+      background: rgba(255,77,109,0.14); border: 1px solid rgba(255,77,109,0.5);
       border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 10px; color: #ff9eb0; gap: 1px;
+      font-size: 10px; color: #ffadc0; gap: 1px;
     }
-    .trash.active { background: rgba(255,77,109,0.32); }
+    .trash.active { background: rgba(255,77,109,0.36); box-shadow: 0 0 14px rgba(255, 77, 109, 0.45); }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+      border-radius: 11px; padding: 9px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
-    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #7c3aed); border: none; }
+    .btn.primary {
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
+      box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
+    }
     .btn:disabled { opacity: 0.45; }
     .drag-ghost {
       position: fixed; width: 62px; height: 62px; pointer-events: none; z-index: 999;
@@ -123,7 +140,7 @@
     }
     .drag-ghost .mod-icon { font-size: 26px; }
     .overlay {
-      position: fixed; inset: 0; background: rgba(4,8,16,0.85); display: none;
+      position: fixed; inset: 0; background: rgba(4,8,16,0.86); display: none;
       align-items: center; justify-content: center; z-index: 50; padding: 20px;
     }
     .overlay.show { display: flex; }
@@ -140,7 +157,8 @@
       <div class="stat"><span>Scafo</span><strong id="hudHp">100</strong></div>
       <div class="stat"><span>Energia</span><strong id="hudEnergy">25</strong></div>
       <div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
-      <button class="icon-btn" id="btnSound" type="button">🔊</button>
+      <button class="icon-btn" id="btnMusic" type="button" title="Musichetta">🎵</button>
+      <button class="icon-btn" id="btnSound" type="button" title="Effetti">🔊</button>
     </div>
     <div class="arena-wrap">
       <canvas id="arena"></canvas>
@@ -180,7 +198,7 @@
     (function () {
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
-        bounce: { icon: "🔮", color: "#d946ef" },
+        bounce: { icon: "🔮", color: "#e879f9" },
         pulse:  { icon: "💥", color: "#ffb020" },
         heal:   { icon: "🛡️", color: "#22e584" }
       };
@@ -191,6 +209,18 @@
         "Rift: Sciame Veloce",
         "Rift: Corazza Pesante"
       ];
+      const MELODY = [261.63, 329.63, 392.00, 523.25, 392.00, 349.23, 440.00, 587.33];
+      const BASS   = [130.81, 130.81, 98.00,  98.00,  110.00, 110.00, 146.83, 196.00];
+
+      const stars = Array.from({ length: 34 }, function () {
+        return {
+          x: Math.random(),
+          y: Math.random(),
+          r: 0.7 + Math.random() * 1.6,
+          speed: 0.03 + Math.random() * 0.07,
+          alpha: 0.25 + Math.random() * 0.55
+        };
+      });
 
       const state = {
         grid: Array(25).fill(null),
@@ -209,651 +239,4 @@
         beams: [],
         particles: [],
         texts: [],
-        shake: 0,
-        gameOver: false,
-        sound: true,
-        audioCtx: null,
-        drag: null
-      };
-
-      const gridEl = document.getElementById("grid");
-      const synergySvg = document.getElementById("synergySvg");
-      const trashEl = document.getElementById("trash");
-      const canvas = document.getElementById("arena");
-      const ctx = canvas ? canvas.getContext("2d") : null;
-
-      function playTone(freq, duration, type, vol) {
-        if (!state.sound) return;
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          if (!state.audioCtx) state.audioCtx = new AC();
-          if (state.audioCtx.state === "suspended") state.audioCtx.resume();
-          const osc = state.audioCtx.createOscillator();
-          const gain = state.audioCtx.createGain();
-          osc.type = type || "sine";
-          osc.frequency.value = freq;
-          gain.gain.value = vol || 0.06;
-          osc.connect(gain);
-          gain.connect(state.audioCtx.destination);
-          osc.start();
-          gain.gain.exponentialRampToValueAtTime(0.0001, state.audioCtx.currentTime + (duration || 0.08));
-          osc.stop(state.audioCtx.currentTime + (duration || 0.08));
-        } catch (_) {}
-      }
-
-      function createModule(tier) {
-        return {
-          id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
-          type: TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)],
-          tier: tier || 1,
-          overclock: Math.random() < 0.15,
-          cooldown: 0,
-          recoil: 0,
-          aimAngle: -Math.PI / 2
-        };
-      }
-
-      function spawnText(x, y, text, color) {
-        state.texts.push({ x: x, y: y, text: text, color: color, life: 0.85 });
-      }
-
-      function addModuleSafe(mod) {
-        const idx = state.grid.findIndex(function (x) { return x === null; });
-        if (idx !== -1) { state.grid[idx] = mod; renderBoard(); return; }
-        const rIdx = state.reserve.findIndex(function (x) { return x === null; });
-        if (rIdx !== -1) { state.reserve[rIdx] = mod; renderBoard(); return; }
-        state.energy += 8;
-        renderHud();
-      }
-
-      function hasAnyMerge() {
-        const all = state.grid.filter(Boolean).concat(state.reserve.filter(Boolean));
-        for (let i = 0; i < all.length; i++) {
-          for (let j = i + 1; j < all.length; j++) {
-            if (all[i].type === all[j].type && all[i].tier === all[j].tier) return true;
-          }
-        }
-        return false;
-      }
-
-      function buildGridDom() {
-        gridEl.innerHTML = "";
-        for (let i = 0; i < 25; i++) {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          cell.dataset.cell = String(i);
-          gridEl.appendChild(cell);
-        }
-      }
-
-      function makeModuleEl(mod, source, index) {
-        const el = document.createElement("div");
-        el.className = "module" + (mod.overclock ? " overclock" : "");
-        el.dataset.type = mod.type;
-        el.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
-        el.addEventListener("pointerdown", function (e) { startDrag(e, mod, source, index); });
-        return el;
-      }
-
-      function getSynergyCount(idx) {
-        const mod = state.grid[idx];
-        if (!mod) return 0;
-        const r = Math.floor(idx / 5);
-        const c = idx % 5;
-        let count = 0;
-        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        for (let d = 0; d < dirs.length; d++) {
-          const nr = r + dirs[d][0];
-          const nc = c + dirs[d][1];
-          if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
-            const n = state.grid[nr * 5 + nc];
-            if (n && n.type === mod.type) count++;
-          }
-        }
-        return count;
-      }
-
-      function renderSynergies() {
-        synergySvg.innerHTML = "";
-        const cells = gridEl.querySelectorAll(".cell");
-        if (!cells.length) return;
-        const rect = gridEl.getBoundingClientRect();
-        for (let i = 0; i < 25; i++) {
-          const a = state.grid[i];
-          if (!a) continue;
-          const r = Math.floor(i / 5);
-          const c = i % 5;
-          const neighbors = [];
-          if (c < 4) neighbors.push(i + 1);
-          if (r < 4) neighbors.push(i + 5);
-          for (let k = 0; k < neighbors.length; k++) {
-            const j = neighbors[k];
-            const b = state.grid[j];
-            if (b && a.type === b.type) {
-              const ra = cells[i].getBoundingClientRect();
-              const rb = cells[j].getBoundingClientRect();
-              const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-              line.setAttribute("x1", String(ra.left + ra.width / 2 - rect.left));
-              line.setAttribute("y1", String(ra.top + ra.height / 2 - rect.top));
-              line.setAttribute("x2", String(rb.left + rb.width / 2 - rect.left));
-              line.setAttribute("y2", String(rb.top + rb.height / 2 - rect.top));
-              line.setAttribute("stroke", TYPES[a.type].color);
-              line.setAttribute("stroke-width", "3");
-              line.setAttribute("stroke-opacity", "0.75");
-              synergySvg.appendChild(line);
-            }
-          }
-        }
-      }
-
-      function renderBoard() {
-        gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
-          cell.innerHTML = "";
-          cell.classList.remove("drop-ok", "drop-merge");
-          if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
-        });
-        document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
-          slot.innerHTML = "";
-          if (state.reserve[i]) slot.appendChild(makeModuleEl(state.reserve[i], "reserve", i));
-        });
-        requestAnimationFrame(renderSynergies);
-      }
-
-      function clearDrag() {
-        if (state.drag && state.drag.ghost) state.drag.ghost.remove();
-        trashEl.classList.remove("active");
-        gridEl.querySelectorAll(".cell").forEach(function (c) { c.classList.remove("drop-ok", "drop-merge"); });
-        state.drag = null;
-      }
-
-      function startDrag(e, mod, source, index) {
-        if (state.gameOver) return;
-        e.preventDefault();
-        clearDrag();
-        const ghost = document.createElement("div");
-        ghost.className = "module drag-ghost";
-        ghost.dataset.type = mod.type;
-        ghost.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
-        ghost.style.left = e.clientX + "px";
-        ghost.style.top = e.clientY + "px";
-        document.body.appendChild(ghost);
-        state.drag = { mod: mod, source: source, index: index, ghost: ghost };
-      }
-
-      function findDropTarget(x, y) {
-        const t = trashEl.getBoundingClientRect();
-        if (x >= t.left && x <= t.right && y >= t.top && y <= t.bottom) return { kind: "trash" };
-        const cells = gridEl.querySelectorAll(".cell");
-        for (let i = 0; i < cells.length; i++) {
-          const r = cells[i].getBoundingClientRect();
-          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { kind: "grid", index: i };
-        }
-        const slots = document.querySelectorAll(".reserve-slot");
-        for (let i = 0; i < slots.length; i++) {
-          const r = slots[i].getBoundingClientRect();
-          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { kind: "reserve", index: i };
-        }
-        return null;
-      }
-
-      window.addEventListener("pointermove", function (e) {
-        if (!state.drag) return;
-        state.drag.ghost.style.left = e.clientX + "px";
-        state.drag.ghost.style.top = e.clientY + "px";
-        const target = findDropTarget(e.clientX, e.clientY);
-        trashEl.classList.toggle("active", Boolean(target && target.kind === "trash"));
-        gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
-          cell.classList.remove("drop-ok", "drop-merge");
-          if (target && target.kind === "grid" && target.index === i) {
-            const ex = state.grid[i];
-            if (!ex) cell.classList.add("drop-ok");
-            else if (ex.type === state.drag.mod.type && ex.tier === state.drag.mod.tier && !(state.drag.source === "grid" && state.drag.index === i)) {
-              cell.classList.add("drop-merge");
-            }
-          }
-        });
-      });
-
-      function finishDrag(e) {
-        if (!state.drag) return;
-        const mod = state.drag.mod;
-        const source = state.drag.source;
-        const index = state.drag.index;
-        const target = findDropTarget(e.clientX, e.clientY);
-        clearDrag();
-        if (!target) return;
-        const getArr = function (s) { return s === "grid" ? state.grid : state.reserve; };
-        if (target.kind === "trash") {
-          getArr(source)[index] = null;
-          state.energy += Math.max(4, mod.tier * 5);
-          playTone(220, 0.1, "triangle", 0.06);
-          renderBoard();
-          renderHud();
-          return;
-        }
-        const dstArr = getArr(target.kind);
-        const dstMod = dstArr[target.index];
-        if (source === target.kind && index === target.index) return;
-        if (!dstMod) {
-          dstArr[target.index] = mod;
-          getArr(source)[index] = null;
-          playTone(440, 0.06, "sine", 0.05);
-        } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
-          const nextTier = Math.min(8, dstMod.tier + 1);
-          const crit = Math.random() < 0.15;
-          dstArr[target.index] = {
-            id: dstMod.id,
-            type: mod.type,
-            tier: nextTier,
-            overclock: dstMod.overclock || mod.overclock || crit,
-            cooldown: 0,
-            recoil: 1,
-            aimAngle: -Math.PI / 2
-          };
-          getArr(source)[index] = null;
-          state.score += nextTier * 25;
-          state.shake = Math.max(state.shake, 5);
-          playTone(crit ? 880 : 620, 0.14, "triangle", 0.08);
-          spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "OVERCLOCK T" : "MERGE T") + nextTier, "#ffb020");
-        } else {
-          dstArr[target.index] = mod;
-          getArr(source)[index] = dstMod;
-        }
-        renderBoard();
-        renderHud();
-      }
-      window.addEventListener("pointerup", finishDrag);
-      window.addEventListener("pointercancel", finishDrag);
-
-      function getActiveCannons() {
-        const list = [];
-        for (let i = 0; i < 25; i++) {
-          if (state.grid[i]) list.push({ idx: i, mod: state.grid[i] });
-        }
-        return list;
-      }
-
-      function getCannonPos(slotIndex, total) {
-        const margin = 34;
-        const usable = Math.max(40, canvas.width - margin * 2);
-        const x = total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1);
-        const y = canvas.height - 16;
-        return { x: x, y: y };
-      }
-
-      function spawnEnemy() {
-        const w = Math.max(80, canvas.width);
-        const isHeavy = state.modifierIdx === 3;
-        const isFast = state.modifierIdx === 2;
-        const hpBase = (28 + state.wave * 14) * (isHeavy ? 1.55 : 1);
-        const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
-        const radius = sides === 6 ? 24 : 18;
-        state.enemies.push({
-          x: 28 + Math.random() * Math.max(20, w - 56),
-          y: -22,
-          r: radius,
-          hp: hpBase,
-          maxHp: hpBase,
-          speed: (26 + Math.min(42, state.wave * 2.0)) * (isFast ? 1.45 : 1),
-          sides: sides
-        });
-      }
-
-      function fireModules(dt) {
-        const multShots = state.modifierIdx === 1 ? 2 : 1;
-        const cannons = getActiveCannons();
-        for (let c = 0; c < cannons.length; c++) {
-          const item = cannons[c];
-          const mod = item.mod;
-          const pos = getCannonPos(c, cannons.length);
-          mod.recoil = Math.max(0, (mod.recoil || 0) - dt * 4.5);
-
-          const syn = getSynergyCount(item.idx);
-          mod.cooldown -= dt * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
-
-          if (mod.type === "heal") {
-            if (mod.cooldown <= 0) {
-              mod.cooldown = 3.2;
-              mod.recoil = 0.6;
-              state.hp = Math.min(state.maxHp, state.hp + mod.tier * 2.5);
-              spawnText(pos.x, pos.y - 26, "+" + (mod.tier * 2.5).toFixed(0), "#22e584");
-            }
-            continue;
-          }
-
-          if (!state.enemies.length) {
-            mod.aimAngle += (-Math.PI / 2 - mod.aimAngle) * Math.min(1, dt * 6);
-            continue;
-          }
-
-          const target = state.enemies[0];
-          const ang = Math.atan2(target.y - pos.y, target.x - pos.x);
-          mod.aimAngle = ang;
-
-          if (mod.cooldown > 0) continue;
-
-          if (mod.type === "laser") {
-            mod.cooldown = 1.1;
-            mod.recoil = 1;
-            const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
-            target.hp -= dmg;
-            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.16 });
-            spawnText(target.x, target.y - target.r - 12, String(Math.round(dmg)), "#38e8ff");
-          } else if (mod.type === "bounce") {
-            mod.cooldown = 1.35;
-            mod.recoil = 1;
-            const extraBarrels = mod.tier >= 5 ? 2 : (mod.tier >= 3 ? 1 : 0);
-            const shots = multShots + extraBarrels;
-            for (let s = 0; s < shots; s++) {
-              const sp = (s - (shots - 1) / 2) * 0.18;
-              state.projectiles.push({
-                x: pos.x,
-                y: pos.y - 10,
-                vx: Math.cos(ang + sp) * 265,
-                vy: Math.sin(ang + sp) * 265,
-                dmg: mod.tier * 9,
-                bounces: 2 + Math.floor(mod.tier / 3),
-                color: "#e879f9"
-              });
-            }
-          } else if (mod.type === "pulse") {
-            mod.cooldown = 1.9;
-            mod.recoil = 1.15;
-            const dmg = mod.tier * 13;
-            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
-            state.enemies.forEach(function (e) {
-              if (Math.hypot(e.x - target.x, e.y - target.y) < 105 + mod.tier * 6) {
-                e.hp -= dmg;
-                state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
-              }
-            });
-            spawnText(target.x, target.y - target.r - 16, "AOE " + Math.round(dmg), "#ffb020");
-          }
-        }
-      }
-
-      function updateArena(dt) {
-        if (state.gameOver || !canvas) return;
-        const rect = canvas.parentElement.getBoundingClientRect();
-        const cw = Math.max(1, Math.floor(rect.width));
-        const ch = Math.max(1, Math.floor(rect.height));
-        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-
-        state.spawnTimer += dt;
-        if (state.spawnTimer >= state.spawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
-
-        state.waveTimer += dt;
-        if (state.waveTimer >= 12) {
-          state.waveTimer = 0;
-          state.wave += 1;
-          state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
-          document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
-        }
-        if (Math.random() < dt * (0.65 + state.wave * 0.08)) spawnEnemy();
-        fireModules(dt);
-
-        for (let i = 0; i < state.projectiles.length; i++) {
-          const p = state.projectiles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          if (p.x < 8 || p.x > canvas.width - 8) { p.vx *= -1; p.bounces--; }
-          if (p.y < 8) { p.vy *= -1; p.bounces--; }
-          for (let j = 0; j < state.enemies.length; j++) {
-            const e = state.enemies[j];
-            if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 7) {
-              e.hp -= p.dmg;
-              p.bounces--;
-              spawnText(e.x, e.y - e.r - 10, String(Math.round(p.dmg)), p.color);
-              break;
-            }
-          }
-        }
-        state.projectiles = state.projectiles.filter(function (p) { return p.bounces > 0 && p.y < canvas.height + 20; });
-
-        for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i];
-          e.y += e.speed * dt;
-          if (e.y >= canvas.height - 16) {
-            state.hp -= Math.max(4, e.sides * 1.5);
-            state.shake = 8;
-            e.hp = 0;
-            playTone(140, 0.16, "sawtooth", 0.08);
-          }
-        }
-        state.enemies = state.enemies.filter(function (e) {
-          if (e.hp <= 0) {
-            if (e.y < canvas.height - 16) {
-              state.score += 10 * state.wave;
-              state.energy += 2;
-              for (let k = 0; k < 6; k++) state.particles.push({ x: e.x, y: e.y, life: 0.35, color: "#38e8ff" });
-            }
-            return false;
-          }
-          return true;
-        });
-
-        state.beams.forEach(function (b) { b.life -= dt; });
-        state.beams = state.beams.filter(function (b) { return b.life > 0; });
-        state.particles.forEach(function (p) { p.life -= dt; });
-        state.particles = state.particles.filter(function (p) { return p.life > 0; });
-        state.texts.forEach(function (t) { t.y -= 28 * dt; t.life -= dt; });
-        state.texts = state.texts.filter(function (t) { return t.life > 0; });
-        state.shake = Math.max(0, state.shake - dt * 28);
-
-        if (state.hp <= 0) {
-          state.hp = 0;
-          state.gameOver = true;
-          document.getElementById("finalStats").textContent = "Ondata " + state.wave + " · Score " + state.score;
-          document.getElementById("gameOver").classList.add("show");
-        }
-      }
-
-      function drawCannons() {
-        const cannons = getActiveCannons();
-        for (let c = 0; c < cannons.length; c++) {
-          const item = cannons[c];
-          const mod = item.mod;
-          const pos = getCannonPos(c, cannons.length);
-          const color = TYPES[mod.type].color;
-          const tier = mod.tier;
-          const scale = 1 + (tier - 1) * 0.11;
-          const recoilPx = (mod.recoil || 0) * 6;
-          const barrels = tier >= 6 ? 3 : (tier >= 3 ? 2 : 1);
-
-          ctx.save();
-          ctx.translate(pos.x, pos.y);
-
-          // Base del cannoncino
-          const baseR = 10 * Math.min(1.65, scale);
-          ctx.fillStyle = "#101a2e";
-          ctx.strokeStyle = color;
-          ctx.lineWidth = tier >= 4 ? 2.8 : 1.8;
-          ctx.beginPath();
-          ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Canne rotanti con rinculo
-          ctx.rotate((mod.aimAngle || -Math.PI / 2) + Math.PI / 2);
-          const barrelLen = (15 + tier * 2.2) - recoilPx;
-          const barrelW = tier >= 5 ? 5.5 : 4;
-          ctx.fillStyle = color;
-
-          if (barrels === 1) {
-            ctx.fillRect(-barrelW / 2, -barrelLen, barrelW, barrelLen);
-          } else if (barrels === 2) {
-            ctx.fillRect(-barrelW - 1.5, -barrelLen, barrelW * 0.85, barrelLen);
-            ctx.fillRect(1.5, -barrelLen, barrelW * 0.85, barrelLen);
-          } else {
-            ctx.fillRect(-barrelW * 1.4, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
-            ctx.fillRect(-barrelW * 0.37, -barrelLen * 1.08, barrelW * 0.75, barrelLen * 1.08);
-            ctx.fillRect(barrelW * 0.65, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
-          }
-
-          ctx.restore();
-
-          // Etichetta Tier compatta sotto la base
-          ctx.font = "800 9px system-ui";
-          ctx.textAlign = "center";
-          ctx.fillStyle = mod.overclock ? "#ffb020" : "#e2e8f0";
-          ctx.fillText("T" + tier + (mod.overclock ? "⚡" : ""), pos.x, canvas.height - 2);
-        }
-      }
-
-      function drawArena() {
-        if (!ctx) return;
-        ctx.save();
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-
-        // Linea di difesa in basso
-        ctx.strokeStyle = "rgba(56, 232, 255, 0.22)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height - 28);
-        ctx.lineTo(canvas.width, canvas.height - 28);
-        ctx.stroke();
-
-        for (let i = 0; i < state.beams.length; i++) {
-          const b = state.beams[i];
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = 4.5;
-          ctx.beginPath();
-          ctx.moveTo(b.x1, b.y1);
-          ctx.lineTo(b.x2, b.y2);
-          ctx.stroke();
-        }
-        for (let i = 0; i < state.projectiles.length; i++) {
-          const p = state.projectiles[i];
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i];
-          ctx.fillStyle = e.sides === 6 ? "#f43f5e" : "#6366f1";
-          ctx.strokeStyle = "#e0e7ff";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let s = 0; s < e.sides; s++) {
-            const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
-            const px = e.x + Math.cos(ang) * e.r;
-            const py = e.y + Math.sin(ang) * e.r;
-            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          const barW = e.r * 1.9;
-          const barH = 4;
-          const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-          ctx.fillStyle = "rgba(6, 10, 18, 0.85)";
-          ctx.fillRect(e.x - barW / 2, e.y - e.r - 9, barW, barH);
-          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020";
-          ctx.fillRect(e.x - barW / 2, e.y - e.r - 9, barW * hpRatio, barH);
-        }
-
-        drawCannons();
-
-        for (let i = 0; i < state.particles.length; i++) {
-          const pt = state.particles[i];
-          ctx.fillStyle = pt.color;
-          ctx.globalAlpha = Math.max(0, pt.life * 2.5);
-          ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
-          ctx.globalAlpha = 1;
-        }
-        ctx.font = "800 14px system-ui";
-        ctx.textAlign = "center";
-        for (let i = 0; i < state.texts.length; i++) {
-          const t = state.texts[i];
-          ctx.fillStyle = t.color;
-          ctx.globalAlpha = Math.max(0, t.life);
-          ctx.fillText(t.text, t.x, t.y);
-          ctx.globalAlpha = 1;
-        }
-        ctx.restore();
-      }
-
-      function renderHud() {
-        document.getElementById("hudWave").textContent = String(state.wave);
-        document.getElementById("hudHp").textContent = String(Math.ceil(state.hp));
-        document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
-        document.getElementById("hudScore").textContent = String(state.score);
-        const rem = Math.max(0, state.spawnInterval - state.spawnTimer);
-        document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
-        document.getElementById("spawnBar").style.width = ((state.spawnTimer / state.spawnInterval) * 100) + "%";
-        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver;
-      }
-
-      document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.energy < 10 || state.gameOver) return;
-        state.energy -= 10;
-        addModuleSafe(createModule(1));
-        playTone(520, 0.08, "sine", 0.06);
-        renderHud();
-      });
-
-      document.getElementById("btnSurge").addEventListener("click", function () {
-        if (state.gameOver) return;
-        const freeStall = !hasAnyMerge();
-        if (!freeStall && state.energy < 12) return;
-        if (!freeStall) state.energy -= 12;
-        addModuleSafe(createModule(freeStall ? 2 : 1));
-        state.shake = 4;
-        playTone(740, 0.12, "triangle", 0.07);
-        renderHud();
-      });
-
-      document.getElementById("btnSound").addEventListener("click", function (e) {
-        state.sound = !state.sound;
-        e.currentTarget.textContent = state.sound ? "🔊" : "🔇";
-      });
-
-      document.getElementById("btnRetry").addEventListener("click", resetGame);
-
-      function resetGame() {
-        state.grid = Array(25).fill(null);
-        state.reserve = [null, null, null];
-        state.hp = 100;
-        state.energy = 25;
-        state.score = 0;
-        state.wave = 1;
-        state.waveTimer = 0;
-        state.spawnTimer = 0;
-        state.modifierIdx = 0;
-        state.enemies = [];
-        state.projectiles = [];
-        state.beams = [];
-        state.particles = [];
-        state.texts = [];
-        state.gameOver = false;
-        document.getElementById("riftBadge").textContent = MODIFIERS[0];
-        document.getElementById("gameOver").classList.remove("show");
-        state.grid[12] = createModule(1);
-        state.grid[13] = createModule(1);
-        renderBoard();
-        renderHud();
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        try {
-          const dt = Math.min(0.05, (now - last) / 1000);
-          last = now;
-          updateArena(dt);
-          drawArena();
-          renderHud();
-        } catch (_) {}
-        requestAnimationFrame(loop);
-      }
-
-      buildGridDom();
-      resetGame();
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
+        shake:
