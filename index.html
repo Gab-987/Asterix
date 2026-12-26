@@ -207,6 +207,7 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
     .modal h2 { margin: 0; font-size: 19px; }
+    .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
     .rules-list {
       text-align: left; font-size: 12px; line-height: 1.45; color: var(--text);
       display: flex; flex-direction: column; gap: 7px;
@@ -308,6 +309,7 @@
   <div class="overlay" id="lbModal">
     <div class="modal">
       <h2>🏆 Classifica</h2>
+      <div class="lb-status" id="lbModalStatus"></div>
       <div class="lb-list" id="lbModalList"></div>
       <button class="btn primary" id="btnCloseLb" type="button">Chiudi</button>
     </div>
@@ -322,6 +324,7 @@
         <button class="btn gold" id="btnSaveScore" type="button">Salva</button>
       </div>
       <div class="saved-msg" id="savedMsg"></div>
+      <div class="lb-status" id="goLbStatus"></div>
       <div class="lb-list" id="goLbList"></div>
       <button class="btn primary" id="btnRetry" type="button">Rigioca Subito</button>
     </div>
@@ -329,8 +332,8 @@
 
   <script>
     (function () {
-      const SUPABASE_URL = "";
-      const SUPABASE_ANON_KEY = "";
+      const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
+      const SUPABASE_ANON_KEY = "Sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
       const STORAGE_KEY = "riftloop_best_v1";
@@ -413,7 +416,9 @@
       }
 
       async function fetchLeaderboardRows() {
-        if (!USE_SUPABASE) return loadLeaderboard();
+        if (!USE_SUPABASE) {
+          return { rows: loadLeaderboard(), source: "local" };
+        }
         try {
           const res = await fetch(
             SUPABASE_URL + "/rest/v1/leaderboard?select=name,score,wave&order=score.desc,wave.desc&limit=10",
@@ -428,11 +433,11 @@
           const rows = await res.json();
           if (Array.isArray(rows)) {
             saveLeaderboard(rows);
-            return rows;
+            return { rows: rows, source: "online" };
           }
-          return loadLeaderboard();
+          return { rows: loadLeaderboard(), source: "offline" };
         } catch (_) {
-          return loadLeaderboard();
+          return { rows: loadLeaderboard(), source: "offline" };
         }
       }
 
@@ -464,8 +469,15 @@
         return true;
       }
 
-      async function renderLeaderboardInto(el) {
-        const list = await fetchLeaderboardRows();
+      async function renderLeaderboardInto(el, statusEl) {
+        if (statusEl) statusEl.textContent = "Aggiornamento classifica...";
+        const result = await fetchLeaderboardRows();
+        const list = result.rows;
+        if (statusEl) {
+          if (result.source === "online") statusEl.textContent = "🌐 Classifica globale (Supabase)";
+          else if (result.source === "offline") statusEl.textContent = "📴 Cache locale offline (connessione non disponibile)";
+          else statusEl.textContent = "💾 Classifica locale";
+        }
         if (!list.length) {
           el.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">Nessun punteggio salvato ancora.</div>';
           return;
@@ -1414,7 +1426,7 @@
           nameInput.value = loadSavedName();
           document.getElementById("savedMsg").textContent = "";
           document.getElementById("btnSaveScore").disabled = false;
-          renderLeaderboardInto(document.getElementById("goLbList"));
+          renderLeaderboardInto(document.getElementById("goLbList"), document.getElementById("goLbStatus"));
           document.getElementById("gameOver").classList.add("show");
         }
       }
@@ -1787,17 +1799,17 @@
           state.scoreSavedThisRun = true;
           msg.textContent = remote
             ? "Salvato online come " + name + "!"
-            : "Salvato in locale come " + name + " (aggiungi chiavi Supabase per online)";
+            : "Salvato in locale come " + name;
         } catch (_) {
           state.scoreSavedThisRun = true;
           msg.textContent = "Salvato in locale come " + name + " (connessione non riuscita)";
         }
-        await renderLeaderboardInto(document.getElementById("goLbList"));
+        await renderLeaderboardInto(document.getElementById("goLbList"), document.getElementById("goLbStatus"));
         playTone(880, 0.12, "triangle", 0.06);
       });
 
       document.getElementById("btnBoard").addEventListener("click", function () {
-        renderLeaderboardInto(document.getElementById("lbModalList"));
+        renderLeaderboardInto(document.getElementById("lbModalList"), document.getElementById("lbModalStatus"));
         document.getElementById("lbModal").classList.add("show");
       });
 
