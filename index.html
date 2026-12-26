@@ -66,6 +66,14 @@
       pointer-events: none; display: none;
     }
     .combo-badge.show { display: block; }
+    .active-buffs {
+      position: absolute; top: 36px; right: 8px;
+      display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+    }
+    .buff-pill {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid #fde047;
+      color: #fef08a; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    }
     .ready-badge {
       position: absolute; bottom: 8px; left: 8px;
       background: rgba(250, 204, 21, 0.2); border: 1px solid #fde047;
@@ -73,6 +81,18 @@
       pointer-events: none; display: none; box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
     }
     .ready-badge.show { display: block; }
+    .buff-picker {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      display: none; gap: 5px; z-index: 10; max-width: calc(100% - 16px);
+      background: rgba(8, 14, 28, 0.94); border: 1px solid rgba(250, 204, 21, 0.75);
+      padding: 5px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+    }
+    .buff-picker.show { display: flex; }
+    .buff-chip {
+      background: var(--panel-2); border: 1px solid rgba(56, 232, 255, 0.45);
+      color: var(--text); border-radius: 8px; padding: 6px 7px;
+      font-size: 10px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
     .toast-banner {
       position: absolute; top: 40px; left: 50%; transform: translateX(-50%) translateY(-6px);
       background: rgba(15, 23, 42, 0.94); border: 1.5px solid #fde047; color: #fef08a;
@@ -187,14 +207,6 @@
       background: rgba(7, 13, 26, 0.75); border: 1px solid rgba(147, 174, 208, 0.2);
       border-radius: 12px; padding: 12px;
     }
-    .card-choices { display: flex; flex-direction: column; gap: 8px; }
-    .card-btn {
-      background: var(--panel-2); border: 1px solid rgba(250, 204, 21, 0.55);
-      color: var(--text); border-radius: 12px; padding: 11px 12px; text-align: left; cursor: pointer;
-      display: flex; flex-direction: column; gap: 2px;
-    }
-    .card-btn strong { font-size: 13px; color: #fef08a; }
-    .card-btn span { font-size: 11px; color: var(--muted); }
     .name-row { display: flex; gap: 6px; }
     .name-input {
       flex: 1; min-width: 0;
@@ -238,8 +250,14 @@
       <canvas id="arena"></canvas>
       <div class="rift-badge" id="riftBadge">Rift: Normale</div>
       <div class="combo-badge" id="comboBadge">COMBO x2</div>
+      <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
+      <div class="buff-picker" id="buffPicker">
+        <button class="buff-chip" data-buff="fire" type="button">⚡ +50% (15s)</button>
+        <button class="buff-chip" data-buff="spawn" type="button">🔋 2x (15s)</button>
+        <button class="buff-chip" data-buff="shield" type="button">🛡️ Scudo (12s)</button>
+      </div>
     </div>
     <div class="spawn-bar-wrap">
       <div class="spawn-top">
@@ -268,20 +286,12 @@
     <div class="modal">
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
-        <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> ogni 8 moduli generati esce un modulo raro T2 con 2x.</div>
-        <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2 garantito.</div>
+        <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
+        <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
         <div><strong>⚡ Combo x3:</strong> 3 fusioni di fila armano <em>PROSSIMO MODULO: 2X</em>.</div>
-        <div><strong>🃏 Carte Rift (ogni 5 ondate):</strong> scegli un potenziamento per la run.</div>
+        <div><strong>⏱️ Buff Rift (ogni 10 ondate):</strong> barra rapida senza pausa, a tempo limitato.</div>
       </div>
       <button class="btn primary" id="btnCloseRules" type="button">Ho capito</button>
-    </div>
-  </div>
-
-  <div class="overlay" id="perkModal">
-    <div class="modal">
-      <h2>Scegli una Carta Rift</h2>
-      <p style="margin:0;font-size:12px;color:var(--muted);">Potenziamento temporaneo per questa run</p>
-      <div class="card-choices" id="perkChoices"></div>
     </div>
   </div>
 
@@ -329,12 +339,6 @@
         "Rift: Proiettili x2",
         "Rift: Sciame Veloce",
         "Rift: Corazza Pesante"
-      ];
-      const PERK_POOL = [
-        { id: "fireRate", title: "⚡ Sovraccarico Cadenza", desc: "+35% velocità di fuoco a tutti i cannoncini" },
-        { id: "hullRepair", title: "🛡️ Riparazione Emergenza", desc: "Ripara +40 Scafo e aumenta Max HP di +20" },
-        { id: "energySurge", title: "🔋 Condotto Energetico", desc: "+35 Energia immediata e -0.7s allo spawn auto" },
-        { id: "rareDrop", title: "✨ Modulo Dorato Omaggio", desc: "Aggiunge subito un modulo raro T2 con Overclock" }
       ];
 
       const CHORDS = [
@@ -485,11 +489,14 @@
         nextGiftKills: 25,
         nextOverclockReady: false,
         fireRateMult: 1,
+        buffFire: 0,
+        buffSpawn: 0,
+        buffShield: 0,
+        buffPickerTimer: 0,
         modifierIdx: 0,
         combo: 0,
         comboTimer: 0,
         toastTimer: 0,
-        pausedForPerk: false,
         scoreSavedThisRun: false,
         enemies: [],
         projectiles: [],
@@ -516,6 +523,7 @@
       const synergySvg = document.getElementById("synergySvg");
       const trashEl = document.getElementById("trash");
       const toastEl = document.getElementById("toastBanner");
+      const buffPickerEl = document.getElementById("buffPicker");
       const canvas = document.getElementById("arena");
       const ctx = canvas ? canvas.getContext("2d") : null;
 
@@ -871,7 +879,7 @@
       }
 
       function startDrag(e, mod, source, index) {
-        if (state.gameOver || state.pausedForPerk) return;
+        if (state.gameOver) return;
         e.preventDefault();
         clearDrag();
         const ghost = document.createElement("div");
@@ -990,31 +998,17 @@
       window.addEventListener("pointerup", finishDrag);
       window.addEventListener("pointercancel", finishDrag);
 
-      function openPerkModal() {
-        state.pausedForPerk = true;
-        const container = document.getElementById("perkChoices");
-        container.innerHTML = "";
-        const copy = PERK_POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
-        for (let i = 0; i < copy.length; i++) {
-          const perk = copy[i];
-          const btn = document.createElement("button");
-          btn.className = "card-btn";
-          btn.type = "button";
-          btn.innerHTML = "<strong>" + perk.title + "</strong><span>" + perk.desc + "</span>";
-          btn.addEventListener("click", function () {
-            if (perk.id === "fireRate") state.fireRateMult += 0.35;
-            if (perk.id === "hullRepair") { state.maxHp += 20; state.hp = Math.min(state.maxHp, state.hp + 40); }
-            if (perk.id === "energySurge") { state.energy += 35; state.spawnInterval = Math.max(2.6, state.spawnInterval - 0.7); }
-            if (perk.id === "rareDrop") addModuleSafe(createModule(2, true));
-            document.getElementById("perkModal").classList.remove("show");
-            state.pausedForPerk = false;
-            playTriumphFanfare();
-            renderHud();
-          });
-          container.appendChild(btn);
-        }
-        document.getElementById("perkModal").classList.add("show");
-      }
+      document.querySelectorAll(".buff-chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const type = btn.dataset.buff;
+          if (type === "fire") { state.buffFire = 15; showToast("⚡ Cadenza +50% per 15s"); }
+          if (type === "spawn") { state.buffSpawn = 15; showToast("🔋 Spawn 2x per 15s"); }
+          if (type === "shield") { state.buffShield = 12; showToast("🛡️ Scudo attivo per 12s"); }
+          state.buffPickerTimer = 0;
+          buffPickerEl.classList.remove("show");
+          playTone(760, 0.12, "triangle", 0.07);
+        });
+      });
 
       function getActiveCannons() {
         const list = [];
@@ -1055,6 +1049,7 @@
 
       function fireModules(dt) {
         const multShots = state.modifierIdx === 1 ? 2 : 1;
+        const effFireRate = state.buffFire > 0 ? state.fireRateMult * 1.5 : state.fireRateMult;
         const cannons = getActiveCannons();
         for (let c = 0; c < cannons.length; c++) {
           const item = cannons[c];
@@ -1063,7 +1058,7 @@
           mod.recoil = Math.max(0, (mod.recoil || 0) - dt * 4.5);
 
           const syn = getSynergyCount(item.idx);
-          mod.cooldown -= dt * state.fireRateMult * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
+          mod.cooldown -= dt * effFireRate * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
 
           if (mod.type === "heal") {
             if (mod.cooldown <= 0) {
@@ -1130,9 +1125,18 @@
       }
 
       function updateArena(dt) {
-        if (state.gameOver || state.pausedForPerk || !canvas) return;
+        if (state.gameOver || !canvas) return;
         state.time += dt;
         computeTension();
+
+        state.buffFire = Math.max(0, state.buffFire - dt);
+        state.buffSpawn = Math.max(0, state.buffSpawn - dt);
+        state.buffShield = Math.max(0, state.buffShield - dt);
+
+        if (state.buffPickerTimer > 0) {
+          state.buffPickerTimer -= dt;
+          if (state.buffPickerTimer <= 0) buffPickerEl.classList.remove("show");
+        }
 
         if (state.toastTimer > 0) {
           state.toastTimer -= dt;
@@ -1161,8 +1165,9 @@
         const ch = Math.max(1, Math.floor(rect.height));
         if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
 
+        const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
         state.spawnTimer += dt;
-        if (state.spawnTimer >= state.spawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
+        if (state.spawnTimer >= effSpawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
 
         state.waveTimer += dt;
         if (state.waveTimer >= 12) {
@@ -1171,9 +1176,10 @@
           saveBest();
           state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
           document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
-          if (state.wave % 5 === 0) {
+          if (state.wave % 10 === 0) {
+            state.buffPickerTimer = 8;
+            buffPickerEl.classList.add("show");
             playTriumphFanfare();
-            openPerkModal();
           }
         }
         if (Math.random() < dt * (0.65 + state.wave * 0.08)) spawnEnemy();
@@ -1204,8 +1210,10 @@
           e.rot += dt * (e.sides === 6 ? 0.7 : 1.3);
           e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 7);
           if (e.y >= canvas.height - 16) {
-            state.hp -= Math.max(4, e.sides * 1.5);
-            state.shake = 8;
+            if (state.buffShield <= 0) {
+              state.hp -= Math.max(4, e.sides * 1.5);
+              state.shake = 8;
+            }
             e.hp = 0;
             playTone(140, 0.16, "sawtooth", 0.08);
           }
@@ -1344,8 +1352,10 @@
 
         drawBackdrop();
 
-        ctx.strokeStyle = state.tension > 0.65 ? "rgba(244, 63, 94, 0.55)" : "rgba(56, 232, 255, 0.34)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = state.buffShield > 0
+          ? "rgba(34, 229, 132, 0.85)"
+          : (state.tension > 0.65 ? "rgba(244, 63, 94, 0.55)" : "rgba(56, 232, 255, 0.34)");
+        ctx.lineWidth = state.buffShield > 0 ? 2.6 : 1.6;
         ctx.beginPath();
         ctx.moveTo(0, canvas.height - 28);
         ctx.lineTo(canvas.width, canvas.height - 28);
@@ -1415,16 +1425,23 @@
 
         document.getElementById("readyBadge").classList.toggle("show", state.nextOverclockReady);
 
+        const pills = [];
+        if (state.buffFire > 0) pills.push('<div class="buff-pill">⚡ +50% · ' + Math.ceil(state.buffFire) + 's</div>');
+        if (state.buffSpawn > 0) pills.push('<div class="buff-pill">🔋 2x · ' + Math.ceil(state.buffSpawn) + 's</div>');
+        if (state.buffShield > 0) pills.push('<div class="buff-pill">🛡️ Scudo · ' + Math.ceil(state.buffShield) + 's</div>');
+        document.getElementById("activeBuffs").innerHTML = pills.join("");
+
         const rareStep = state.spawnCount % state.rareEvery;
         const giftStep = state.kills % 25;
         const labelEl = document.getElementById("spawnLabel");
         labelEl.textContent = "✨ Dorato " + rareStep + "/" + state.rareEvery + " · 🎁 " + giftStep + "/25 kill";
         labelEl.classList.toggle("due", rareStep === state.rareEvery - 1 || giftStep === 24);
 
-        const rem = Math.max(0, state.spawnInterval - state.spawnTimer);
+        const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
+        const rem = Math.max(0, effSpawnInterval - state.spawnTimer);
         document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
-        document.getElementById("spawnBar").style.width = ((state.spawnTimer / state.spawnInterval) * 100) + "%";
-        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver || state.pausedForPerk;
+        document.getElementById("spawnBar").style.width = ((state.spawnTimer / effSpawnInterval) * 100) + "%";
+        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver;
       }
 
       document.getElementById("btnRules").addEventListener("click", function () {
@@ -1468,7 +1485,7 @@
       });
 
       document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.energy < 10 || state.gameOver || state.pausedForPerk) return;
+        if (state.energy < 10 || state.gameOver) return;
         state.energy -= 10;
         addModuleSafe(createModule(1));
         playTone(520, 0.08, "sine", 0.06);
@@ -1476,7 +1493,7 @@
       });
 
       document.getElementById("btnSurge").addEventListener("click", function () {
-        if (state.gameOver || state.pausedForPerk) return;
+        if (state.gameOver) return;
         const freeStall = !hasAnyMerge();
         if (!freeStall && state.energy < 12) return;
         if (!freeStall) state.energy -= 12;
@@ -1506,15 +1523,16 @@
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
         state.wave = 1; state.waveTimer = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
-        state.fireRateMult = 1; state.modifierIdx = 0; state.tension = 0;
-        state.combo = 0; state.comboTimer = 0; state.toastTimer = 0; state.pausedForPerk = false;
+        state.fireRateMult = 1; state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
+        state.modifierIdx = 0; state.tension = 0;
+        state.combo = 0; state.comboTimer = 0; state.toastTimer = 0;
         state.scoreSavedThisRun = false;
         state.enemies = []; state.projectiles = []; state.beams = []; state.particles = []; state.texts = [];
         state.gameOver = false; state.gameOverPlayed = false;
         toastEl.classList.remove("show");
+        buffPickerEl.classList.remove("show");
         document.getElementById("riftBadge").textContent = MODIFIERS[0];
         document.getElementById("rulesModal").classList.remove("show");
-        document.getElementById("perkModal").classList.remove("show");
         document.getElementById("lbModal").classList.remove("show");
         document.getElementById("gameOver").classList.remove("show");
         state.grid[12] = createModule(1);
