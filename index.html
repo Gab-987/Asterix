@@ -28,22 +28,22 @@
     .app {
       width: 100%; max-width: 520px; height: 100dvh; margin: 0 auto;
       display: flex; flex-direction: column;
-      padding: calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 6px);
-      gap: 6px;
+      padding: calc(env(safe-area-inset-top) + 5px) 8px calc(env(safe-area-inset-bottom) + 5px);
+      gap: 5px;
     }
     .hud {
       display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 6px 9px;
       flex-shrink: 0;
     }
-    .stat span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
-    .stat strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .stat span { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; }
+    .stat strong { font-size: 13px; font-variant-numeric: tabular-nums; }
     .icon-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 6px 9px; font-size: 13px; cursor: pointer;
+      border-radius: 8px; padding: 5px 8px; font-size: 13px; cursor: pointer;
     }
     .arena-wrap {
-      position: relative; flex: 1.85 1 0; min-height: 220px;
+      position: relative; flex: 2.6 1 0; min-height: 280px;
       background: #060a12; border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
     }
     canvas { width: 100%; height: 100%; display: block; }
@@ -53,69 +53,75 @@
       color: #e9d5ff; font-size: 11px; padding: 4px 8px; border-radius: 999px; pointer-events: none;
     }
     .spawn-bar-wrap {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 6px 10px;
-      display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 5px 9px;
+      display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
     }
-    .spawn-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-    .progress { height: 5px; background: #0a101d; border-radius: 999px; overflow: hidden; }
+    .spawn-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+    .progress { height: 4px; background: #0a101d; border-radius: 999px; overflow: hidden; }
     .progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
     .board-card {
       position: relative; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 6px; flex-shrink: 0; max-width: 360px; width: 100%; align-self: center;
+      border-radius: 12px; padding: 5px; flex-shrink: 0; max-width: 340px; width: 100%; align-self: center;
     }
     .synergy-svg {
-      position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px);
+      position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px);
       pointer-events: none; z-index: 2;
     }
     .grid {
       position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; z-index: 1;
     }
     .cell {
-      aspect-ratio: 1 / 1; min-height: 36px;
+      aspect-ratio: 1 / 1; min-height: 34px;
       background: #0a1220; border: 1px solid rgba(142, 166, 196, 0.2);
       border-radius: 8px; display: flex; align-items: center; justify-content: center;
     }
     .cell.drop-ok { border-color: var(--green); }
     .cell.drop-merge { border-color: var(--amber); }
     .module {
-      width: 88%; height: 88%; border-radius: 8px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 94%; height: 94%; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
       font-weight: 700; cursor: grab; touch-action: none;
-      border: 1px solid rgba(255,255,255,0.25); position: relative;
+      border: 1px solid rgba(255,255,255,0.28); position: relative;
     }
     .module[data-type="laser"] { background: linear-gradient(145deg, #06b6d4, #1d4ed8); }
     .module[data-type="bounce"] { background: linear-gradient(145deg, #a855f7, #db2777); }
     .module[data-type="pulse"] { background: linear-gradient(145deg, #f59e0b, #ea580c); }
     .module[data-type="heal"] { background: linear-gradient(145deg, #10b981, #047857); }
     .module.overclock::after {
-      content: "2x"; position: absolute; top: -5px; right: -5px;
-      background: var(--amber); color: #08101c; font-size: 9px; font-weight: 900;
-      padding: 1px 4px; border-radius: 6px;
+      content: "2x"; position: absolute; top: -4px; right: -4px;
+      background: var(--amber); color: #08101c; font-size: 8px; font-weight: 900;
+      padding: 1px 3px; border-radius: 5px;
     }
-    .mod-icon { font-size: 15px; line-height: 1; }
-    .mod-tier { font-size: 9px; }
-    .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.95fr; gap: 6px; flex-shrink: 0; }
+    .mod-icon { font-size: 21px; line-height: 1; }
+    .mod-tier {
+      position: absolute; bottom: 1px; right: 3px;
+      font-size: 8px; font-weight: 900; line-height: 1;
+      background: rgba(6, 10, 18, 0.72); padding: 1px 3px; border-radius: 4px;
+    }
+    .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 5px; flex-shrink: 0; }
     .reserve-slot {
       background: var(--panel); border: 1px dashed rgba(142,166,196,0.3);
-      border-radius: 11px; min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 3px;
+      border-radius: 10px; min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 3px;
     }
+    .reserve-slot .mod-icon { font-size: 20px; }
     .trash {
       background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.45);
-      border-radius: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 11px; color: #ff9eb0; gap: 2px;
+      border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 10px; color: #ff9eb0; gap: 1px;
     }
     .trash.active { background: rgba(255,77,109,0.32); }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 11px; padding: 9px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+      border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .btn.primary { background: linear-gradient(135deg, #0ea5e9, #7c3aed); border: none; }
     .btn:disabled { opacity: 0.45; }
     .drag-ghost {
-      position: fixed; width: 56px; height: 56px; pointer-events: none; z-index: 999;
-      transform: translate(-50%, -50%) scale(1.12);
+      position: fixed; width: 62px; height: 62px; pointer-events: none; z-index: 999;
+      transform: translate(-50%, -50%) scale(1.14);
     }
+    .drag-ghost .mod-icon { font-size: 26px; }
     .overlay {
       position: fixed; inset: 0; background: rgba(4,8,16,0.85); display: none;
       align-items: center; justify-content: center; z-index: 50; padding: 20px;
@@ -462,7 +468,7 @@
         const isFast = state.modifierIdx === 2;
         const hpBase = (28 + state.wave * 14) * (isHeavy ? 1.55 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
-        const radius = sides === 6 ? 23 : 17;
+        const radius = sides === 6 ? 24 : 18;
         state.enemies.push({
           x: 28 + Math.random() * Math.max(20, w - 56),
           y: -22,
@@ -637,7 +643,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // Barra HP sopra il nemico
           const barW = e.r * 1.9;
           const barH = 4;
           const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
