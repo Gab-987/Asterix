@@ -59,6 +59,12 @@
       color: #f3e8ff; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
       pointer-events: none; box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
     }
+    .cannons-badge {
+      position: absolute; top: 36px; left: 8px;
+      background: rgba(12, 18, 36, 0.82); border: 1px solid rgba(56, 232, 255, 0.45);
+      color: #bae6fd; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      pointer-events: none;
+    }
     .combo-badge {
       position: absolute; top: 8px; right: 8px;
       background: rgba(255, 176, 32, 0.18); border: 1px solid rgba(255, 176, 32, 0.75);
@@ -94,7 +100,7 @@
       font-size: 10px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .toast-banner {
-      position: absolute; top: 40px; left: 50%; transform: translateX(-50%) translateY(-6px);
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%) translateY(-6px);
       background: rgba(15, 23, 42, 0.94); border: 1.5px solid #fde047; color: #fef08a;
       font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 999px;
       pointer-events: none; opacity: 0; transition: opacity 0.2s, transform 0.2s;
@@ -249,6 +255,7 @@
     <div class="arena-wrap">
       <canvas id="arena"></canvas>
       <div class="rift-badge" id="riftBadge">Rift: Normale</div>
+      <div class="cannons-badge" id="cannonsBadge">Cannoni: 0/6</div>
       <div class="combo-badge" id="comboBadge">COMBO x2</div>
       <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
@@ -286,6 +293,7 @@
     <div class="modal">
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
+        <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
         <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
         <div><strong>🔧 Capsula Riparazione (rara):</strong> toccala nell'arena per riparare lo scafo (+18 HP).</div>
@@ -328,6 +336,7 @@
       const STORAGE_KEY = "riftloop_best_v1";
       const LB_KEY = "riftloop_leaderboard_v1";
       const NAME_KEY = "riftloop_player_name_v1";
+      const MAX_ACTIVE_CANNONS = 6;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
@@ -733,7 +742,6 @@
 
       function spawnRepairPickup() {
         const w = Math.max(80, canvas.width);
-        const h = Math.max(120, canvas.height);
         state.repairPickups.push({
           x: 42 + Math.random() * Math.max(24, w - 84),
           y: -22,
@@ -1012,12 +1020,26 @@
         });
       });
 
+      function getGridModuleCount() {
+        let n = 0;
+        for (let i = 0; i < 25; i++) if (state.grid[i]) n++;
+        return n;
+      }
+
       function getActiveCannons() {
         const list = [];
         for (let i = 0; i < 25; i++) {
           if (state.grid[i]) list.push({ idx: i, mod: state.grid[i] });
         }
-        return list;
+        list.sort(function (a, b) {
+          if (b.mod.tier !== a.mod.tier) return b.mod.tier - a.mod.tier;
+          const rDiff = (b.mod.rare ? 1 : 0) - (a.mod.rare ? 1 : 0);
+          if (rDiff !== 0) return rDiff;
+          const oDiff = (b.mod.overclock ? 1 : 0) - (a.mod.overclock ? 1 : 0);
+          if (oDiff !== 0) return oDiff;
+          return a.idx - b.idx;
+        });
+        return list.slice(0, MAX_ACTIVE_CANNONS);
       }
 
       function isEnemyReadyToBeHit(e) {
@@ -1713,6 +1735,10 @@
         document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
         document.getElementById("hudScore").textContent = String(state.score);
         document.getElementById("hudBest").textContent = String(state.best.score);
+
+        const gridCount = getGridModuleCount();
+        const activeCount = Math.min(MAX_ACTIVE_CANNONS, gridCount);
+        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + MAX_ACTIVE_CANNONS + (gridCount > MAX_ACTIVE_CANNONS ? " (" + gridCount + " griglia)" : "");
 
         const comboEl = document.getElementById("comboBadge");
         comboEl.classList.toggle("show", state.combo >= 2);
