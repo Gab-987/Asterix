@@ -982,12 +982,13 @@
         return list;
       }
 
-      function isEnemyFullyInFrame(e) {
-        return e.y - (e.r || 18) >= 6 && e.y <= canvas.height + 10;
+      function isEnemyReadyToBeHit(e) {
+        const r = e.baseR || e.r || 18;
+        return e.y - r * 0.7 >= 2 && e.y <= canvas.height + 10;
       }
 
       function getVisibleEnemies() {
-        return state.enemies.filter(isEnemyFullyInFrame);
+        return state.enemies.filter(isEnemyReadyToBeHit);
       }
 
       function getCannonPos(slotIndex, total) {
@@ -1016,7 +1017,7 @@
         const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.5;
         state.enemies.push({
           x: 28 + Math.random() * Math.max(20, w - 56),
-          y: radius + 12,
+          y: -radius - 16,
           r: radius,
           baseR: radius,
           hp: hpBase,
@@ -1036,7 +1037,7 @@
         const radius = 29;
         state.enemies.push({
           x: 38 + Math.random() * Math.max(20, w - 76),
-          y: radius + 16,
+          y: -radius - 26,
           r: radius,
           baseR: radius,
           hp: hpBase,
@@ -1239,7 +1240,7 @@
           if (p.y < 8) { p.vy *= -1; p.bounces--; }
           for (let j = 0; j < state.enemies.length; j++) {
             const e = state.enemies[j];
-            if (!isEnemyFullyInFrame(e)) continue;
+            if (!isEnemyReadyToBeHit(e)) continue;
             if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 7) {
               e.hp -= p.dmg;
               e.hitFlash = 1;
@@ -1260,7 +1261,7 @@
           if (sh.y < 6) sh.vy *= -1;
           for (let j = 0; j < state.enemies.length; j++) {
             const e = state.enemies[j];
-            if (e.prismatic || !isEnemyFullyInFrame(e)) continue;
+            if (e.prismatic || !isEnemyReadyToBeHit(e)) continue;
             const key = e.x.toFixed(0) + "_" + j;
             if (sh.hitIds.has(key)) continue;
             if (Math.hypot(e.x - sh.x, e.y - sh.y) < e.r + 8) {
