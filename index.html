@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
+<title>RiftLoop: Merge Survivors</title>
+<style>
+:root {
+--bg: #070b14;
+--panel: #0e1626;
+--panel-2: #142036;
+--border: rgba(120, 210, 255, 0.2);
+--text: #eef6ff;
+--muted: #8ea6c4;
+--cyan: #38e8ff;
+--violet: #a855f7;
+--amber: #ffb020;
+--green: #22e584;
+--red: #ff4d6d;
+}
+
+* {
+box-sizing: border-box;
+-webkit-tap-highlight-color: transparent;
+user-select: none;
+}
+
+html, body {
+margin: 0;
+padding: 0;
+width: 100%;
+height: 100%;
+background: radial-gradient(circle at 50% 0%, #12213d 0%, var(--bg) 65%);
+color: var(--text);
+font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+overflow: hidden;
+touch-action: none;
+}
+
+.app {
+width: 100%;
+max-width: 520px;
+height: 100dvh;
+margin: 0 auto;
+display: flex;
+flex-direction: column;
+padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+gap: 8px;
+}
+
+.hud {
+display: grid;
+grid-template-columns: repeat(4, 1fr) auto;
+gap: 6px;
+align-items: center;
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 8px 10px;
+}
+
+.stat {
+display: flex;
+flex-direction: column;
+line-height: 1.1;
+}
+
+.stat span {
+font-size: 10px;
+color: var(--muted);
+text-transform: uppercase;
+letter-spacing: 0.05em;
+}
+
+.stat strong {
+font-size: 14px;
+font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+background: var(--panel-2);
+border: 1px solid var(--border);
+color: var(--text);
+border-radius: 9px;
+padding: 6px 9px;
+font-size: 13px;
+cursor: pointer;
+}
+
+.arena-wrap {
+position: relative;
+flex: 1.15;
+min-height: 170px;
+background: #060a12;
+border: 1px solid var(--border);
+border-radius: 14px;
+overflow: hidden;
+}
+
+canvas {
+width: 100%;
+height: 100%;
+display: block;
+}
+
+.rift-badge {
+position: absolute;
+top: 8px;
+left: 8px;
+background: rgba(10, 18, 34, 0.85);
+border: 1px solid rgba(168, 85, 247, 0.45);
+color: #e9d5ff;
+font-size: 11px;
+padding: 4px 8px;
+border-radius: 999px;
+pointer-events: none;
+}
+
+.spawn-bar-wrap {
+display: flex;
+flex-direction: column;
+gap: 4px;
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 12px;
+padding: 7px 10px;
+}
+
+.spawn-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 12px;
+color: var(--muted);
+}
+
+.progress {
+height: 6px;
+background: #0a101d;
+border-radius: 999px;
+overflow: hidden;
+}
+
+.progress > div {
+height: 100%;
+width: 0%;
+background: linear-gradient(90deg, var(--cyan), var(--violet));
+transition: width 0.08s linear;
+}
+
+.board-card {
+position: relative;
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 14px;
+padding: 8px;
+}
+
+.synergy-svg {
+position: absolute;
+inset: 8px;
+width: calc(100% - 16px);
+height: calc(100% - 16px);
+pointer-events: none;
+z-index: 2;
+}
+
+.grid {
+position: relative;
+display: grid;
+grid-template-columns: repeat(5, 1fr);
+gap: 5px;
+z-index: 1;
+}
+
+.cell {
+aspect-ratio: 1 / 1;
+background: #0a1220;
+border: 1px solid rgba(142, 166, 196, 0.16);
+border-radius: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+position: relative;
+}
+
+.cell.drop-ok {
+border-color: var(--green);
+box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35);
+}
+
+.cell.drop-merge {
+border-color: var(--amber);
+box-shadow: inset 0 0 12px rgba(255, 176, 32, 0.55);
+}
+
+.module {
+width: 88%;
+height: 88%;
+border-radius: 9px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-weight: 700;
+cursor: grab;
+touch-action: none;
+border: 1px solid rgba(255, 255, 255, 0.25);
+box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+position: relative;
+}
+
+.module[data-type="laser"] { background: linear-gradient(145deg, #06b6d4, #1d4ed8); }
+.module[data-type="bounce"] { background: linear-gradient(145deg, #a855f7, #db2777); }
+.module[data-type="pulse"] { background: linear-gradient(145deg, #f59e0b, #ea580c); }
+.module[data-type="heal"] { background: linear-gradient(145deg, #10b981, #047857); }
+
+.module.overclock::after {
+content: "2×";
+position: absolute;
+top: -5px;
+right: -5px;
+background: var(--amber);
+color: #08101c;
+font-size: 9px;
+font-weight: 900;
+padding: 1px 4px;
+border-radius: 6px;
+}
+
+.mod-icon { font-size: 16px; line-height: 1; }
+.mod-tier { font-size: 10px; opacity: 0.92; }
+
+.dock {
+display: grid;
+grid-template-columns: repeat(3, 1fr) 0.95fr;
+gap: 6px;
+align-items: stretch;
+}
+
+.reserve-slot {
+background: var(--panel);
+border: 1px dashed rgba(142, 166, 196, 0.3);
+border-radius: 11px;
+min-height: 54px;
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 4px;
+}
+
+.trash {
+background: rgba(255, 77, 109, 0.12);
+border: 1px solid rgba(255, 77, 109, 0.45);
+border-radius: 11px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-size: 11px;
+color: #ff9eb0;
+gap: 2px;
+}
+
+.trash.active {
+background: rgba(255, 77, 109, 0.32);
+transform: scale(1.03);
+}
+
+.actions {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 6px;
+}
+
+.btn {
+background: var(--panel-2);
+border: 1px solid var(--border);
+color: var(--text);
+border-radius: 11px;
+padding: 9px 10px;
+font-size: 12px;
+font-weight: 600;
+cursor: pointer;
+}
+
+.btn.primary {
+background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+border: none;
+}
+
+.btn:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+
+.drag-ghost {
+position: fixed;
+width: 56px;
+height: 56px;
+pointer-events: none;
+z-index: 999;
+transform: translate(-50%, -50%) scale(1.12);
+opacity: 0.95;
+}
+
+.overlay {
+position: fixed;
+inset: 0;
+background: rgba(4, 8, 16, 0.85);
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 50;
+padding: 20px;
+}
+
+.overlay.show { display: flex; }
+
+.modal {
+width: 100%;
+max-width: 360px;
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 20px;
+text-align: center;
+display: flex;
+flex-direction: column;
+gap: 12px;
+}
+
+.modal h2 { margin: 0; font-size: 22px; }
+.modal p { margin: 0; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="hud">
+<div class="stat"><span>Ondata</span><strong id="hudWave">1</strong></div>
+<div class="stat"><span>Scafo</span><strong id="hudHp">100</strong></div>
+<div class="stat"><span>Energia</span><strong id="hudEnergy">25</strong></div>
+<div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
+<button class="icon-btn" id="btnSound" title="Audio">🔊</button>
+</div>
+
+<div class="arena-wrap">
+<canvas id="arena"></canvas>
+<div class="rift-badge" id="riftBadge">Rift: Normale</div>
+</div>
+
+<div class="spawn-bar-wrap">
+<div class="spawn-top">
+<span id="spawnLabel">Prossimo modulo automatico</span>
+<strong id="spawnTimer">5.0s</strong>
+</div>
+<div class="progress"><div id="spawnBar"></div></div>
+</div>
+
+<div class="board-card">
+<svg class="synergy-svg" id="synergySvg"></svg>
+<div class="grid" id="grid"></div>
+</div>
+
+<div class="dock">
+<div class="reserve-slot" data-reserve="0"></div>
+<div class="reserve-slot" data-reserve="1"></div>
+<div class="reserve-slot" data-reserve="2"></div>
+<div class="trash" id="trash">🗑️<span>Ricicla</span></div>
+</div>
+
+<div class="actions">
+<button class="btn primary" id="btnSpawn">Genera Modulo (10 ⚡)</button>
+<button class="btn" id="btnSurge">⚡ Reroll / Surge</button>
+</div>
+</div>
+
+<div class="overlay" id="gameOver">
+<div class="modal">
+<h2>Scafo Distrutto</h2>
+<p id="finalStats">Ondata 1 · Score 0</p>
+<button class="btn primary" id="btnRetry">Rigioca Subito</button>
+</div>
+</div>
+
+<script>
+const TYPES = {
+laser: { icon: "⚡", color: "#38e8ff", name: "Laser" },
+bounce: { icon: "🔮", color: "#d946ef", name: "Rimbalzo" },
+pulse: { icon: "💥", color: "#ffb020", name: "Impulso" },
+heal: { icon: "🛡️", color: "#22e584", name: "Ripara" }
+};
+const TYPE_KEYS = Object.keys(TYPES);
+
+const MODIFIERS = [
+"Rift: Normale",
+"Rift: Proiettili ×2",
+"Rift: Sciame Veloce",
+"Rift: Corazza Pesante"
+ ];
+
+const state = {
+grid: Array(25).fill(null),
+reserve: [null, null, null],
+hp: 100,
+maxHp: 100,
+energy: 25,
+score: 0,
+wave: 1,
+waveTimer: 0,
+spawnTimer: 0,
+spawnInterval: 5.0,
+modifierIdx: 0,
+enemies: [],
+projectiles: [],
+beams: [],
+particles: [],
+texts: [],
+shake: 0,
+gameOver: false,
+sound: true,
+audioCtx: null,
+drag: null
+};
+
+const gridEl = document.getElementById("grid");
+const synergySvg = document.getElementById("synergySvg");
+const trashEl = document.getElementById("trash");
+const canvas = document.getElementById("arena");
+const ctx = canvas.getContext("2d");
+
+function playTone(freq, duration = 0.08, type = "sine", vol = 0.06) {
+if (!state.sound) return;
+try {
+if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+const osc = state.audioCtx.createOscillator();
+const gain = state.audioCtx.createGain();
+osc.type = type;
+osc.frequency.value = freq;
+gain.gain.value = vol;
+osc.connect(gain);
+gain.connect(state.audioCtx.destination);
+osc.start();
+gain.gain.exponentialRampToValueAtTime(0.0001, state.audioCtx.currentTime + duration);
+osc.stop(state.audioCtx.currentTime + duration);
+} catch (_) {}
+}
+
+function createModule(tier = 1) {
+const type = TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)];
+const overclock = Math.random() < 0.15;
+return {
+id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
+type,
+tier,
+overclock,
+cooldown: 0
+};
+}
+
+function addModuleSafe(mod) {
+const emptyIdx = state.grid.findIndex(x => x === null);
+if (emptyIdx !== -1) {
+state.grid[emptyIdx] = mod;
+renderBoard();
+return "grid";
+}
+const resIdx = state.reserve.findIndex(x => x === null);
+if (resIdx !== -1) {
+state.reserve[resIdx] = mod;
+renderBoard();
+return "reserve";
+}
+// Anti-lock: se anche la riserva è piena, converte in energia + surge
+state.energy += 8;
+spawnText(canvas.width * 0.5, canvas.height * 0.5, "+8 ⚡ Coda Piena", "#38e8ff");
+renderHud();
+return "energy";
+}
+
+function hasAnyMerge() {
+const all = [...state.grid.filter(Boolean), ...state.reserve.filter(Boolean)];
+for (let i = 0; i < all.length; i++) {
+for (let j = i + 1; j < all.length; j++) {
+if (all[i].type === all[j].type && all[i].tier === all[j].tier) return true;
+}
+}
+return false;
+}
+
+function buildGridDom() {
+gridEl.innerHTML = "";
+for (let i = 0; i < 25; i++) {
+const cell = document.createElement("div");
+cell.className = "cell";
+cell.dataset.cell = String(i);
+gridEl.appendChild(cell);
+}
+}
+
+function makeModuleEl(mod, source, index) {
+const el = document.createElement("div");
+el.className = "module" + (mod.overclock ? " overclock" : "");
+el.dataset.type = mod.type;
+el.innerHTML = <div class="mod-icon"&gt;${TYPES[mod.type].icon}</div><div class="mod-tier">T${mod.tier}&lt;/div>;
+el.addEventListener("pointerdown", (e) => startDrag(e, mod, source, index));
+return el;
+}
+
+function getSynergyCount(idx) {
+const mod = state.grid[idx];
+if (!mod) return 0;
+const r = Math.floor(idx / 5);
+const c = idx % 5;
+let count = 0;
+const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+for (const [dr, dc] of dirs) {
+const nr = r + dr, nc = c + dc;
+if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
+const neighbor = state.grid[nr * 5 + nc];
+if (neighbor && neighbor.type === mod.type) count++;
+}
+}
+return count;
+}
+
+function renderSynergies() {
+synergySvg.innerHTML = "";
+const cells = gridEl.querySelectorAll(".cell");
+if (!cells.length) return;
+const rect = gridEl.getBoundingClientRect();
+for (let i = 0; i < 25; i++) {
+const a = state.grid[i];
+if (!a) continue;
+const r = Math.floor(i / 5), c = i % 5;
+const neighbors = [];
+if (c < 4) neighbors.push(i + 1);
+if (r < 4) neighbors.push(i + 5);
+for (const j of neighbors) {
+const b = state.grid[j];
+if (b && a.type === b.type) {
+const ra = cells[i].getBoundingClientRect();
+const rb = cells[j].getBoundingClientRect();
+const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+line.setAttribute("x1", ra.left + ra.width / 2 - rect.left);
+line.setAttribute("y1", ra.top + ra.height / 2 - rect.top);
+line.setAttribute("x2", rb.left + rb.width / 2 - rect.left);
+line.setAttribute("y2", rb.top + rb.height / 2 - rect.top);
+line.setAttribute("stroke", TYPES[a.type].color);
+line.setAttribute("stroke-width", "3");
+line.setAttribute("stroke-opacity", "0.75");
+synergySvg.appendChild(line);
+}
+}
+}
+}
+
+function renderBoard() {
+const cells = gridEl.querySelectorAll(".cell");
+cells.forEach((cell, i) => {
+cell.innerHTML = "";
+cell.classList.remove("drop-ok", "drop-merge");
+if (state.grid[i]) {
+cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
+}
+});
+
+document.querySelectorAll(".reserve-slot").forEach((slot, i) => {
+slot.innerHTML = "";
+if (state.reserve[i]) {
+slot.appendChild(makeModuleEl(state.reserve[i], "reserve", i));
+}
+});
+
+requestAnimationFrame(renderSynergies);
+}
+
+function clearDrag() {
+if (state.drag && state.drag.ghost) state.drag.ghost.remove();
+trashEl.classList.remove("active");
+gridEl.querySelectorAll(".cell").forEach(c => c.classList.remove("drop-ok", "drop-merge"));
+state.drag = null;
+}
+
+function startDrag(e, mod, source, index) {
+if (state.gameOver) return;
+e.preventDefault();
+clearDrag();
+
+const ghost = document.createElement("div");
+ghost.className = "module drag-ghost";
+ghost.dataset.type = mod.type;
+ghost.innerHTML = <div class="mod-icon"&gt;${TYPES[mod.type].icon}</div><div class="mod-tier">T${mod.tier}&lt;/div>;
+ghost.style.left = e.clientX + "px";
+ghost.style.top = e.clientY + "px";
+document.body.appendChild(ghost);
+
+state.drag = { mod, source, index, ghost };
+}
+
+function findDropTarget(x, y) {
+const tRect = trashEl.getBoundingClientRect();
+if (x >= tRect.left && x <= tRect.right && y >= tRect.top && y <= tRect.bottom) {
+return { kind: "trash" };
+}
+const cells = gridEl.querySelectorAll(".cell");
+for (let i = 0; i < cells.length; i++) {
+const r = cells[i].getBoundingClientRect();
+if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+return { kind: "grid", index: i };
+}
+}
+const slots = document.querySelectorAll(".reserve-slot");
+for (let i = 0; i < slots.length; i++) {
+const r = slots[i].getBoundingClientRect();
+if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+return { kind: "reserve", index: i };
+}
+}
+return null;
+}
+
+window.addEventListener("pointermove", (e) => {
+if (!state.drag) return;
+state.drag.ghost.style.left = e.clientX + "px";
+state.drag.ghost.style.top = e.clientY + "px";
+
+const target = findDropTarget(e.clientX, e.clientY);
+trashEl.classList.toggle("active", target && target.kind === "trash");
+gridEl.querySelectorAll(".cell").forEach((cell, i) => {
+cell.classList.remove("drop-ok", "drop-merge");
+if (target && target.kind === "grid" && target.index === i) {
+const existing = state.grid[i];
+if (!existing) cell.classList.add("drop-ok");
+else if (existing.type === state.drag.mod.type && existing.tier === state.drag.mod.tier && !(state.drag.source === "grid" && state.drag.index === i)) {
+cell.classList.add("drop-merge");
+}
+}
+});
+});
+
+function finishDrag(e) {
+if (!state.drag) return;
+const { mod, source, index } = state.drag;
+const target = findDropTarget(e.clientX, e.clientY);
+clearDrag();
+
+if (!target) return;
+
+const getArr = (s) => (s === "grid" ? state.grid : state.reserve);
+
+if (target.kind === "trash") {
+getArr(source)[index] = null;
+const refund = Math.max(4, mod.tier * 5);
+state.energy += refund;
+playTone(220, 0.1, "triangle", 0.06);
+renderBoard();
+renderHud();
+return;
+}
+
+const dstArr = getArr(target.kind);
+const dstMod = dstArr[target.index];
+
+if (source === target.kind && index === target.index) return;
+
+if (!dstMod) {
+dstArr[target.index] = mod;
+getArr(source)[index] = null;
+playTone(440, 0.06, "sine", 0.05);
+} else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
+const nextTier = Math.min(8, dstMod.tier + 1);
+const crit = Math.random() < 0.15;
+dstArr[target.index] = {
+id: dstMod.id,
+type: mod.type,
+tier: nextTier,
+overclock: dstMod.overclock || mod.overclock || crit,
+cooldown: 0
+};
+getArr(source)[index] = null;
+state.score += nextTier * 25;
+state.shake = Math.max(state.shake, 5);
+playTone(crit ? 880 : 620, 0.14, "triangle", 0.08);
+spawnText(canvas.width * 0.5, canvas.height * 0.55, crit ? OVERCLOCK T${nextTier}!:MERGE T${nextTier}, "#ffb020");
+} else {
+dstArr[target.index] = mod;
+getArr(source)[index] = dstMod;
+playTone(360, 0.05, "sine", 0.04);
+}
+
+renderBoard();
+renderHud();
+}
+
+window.addEventListener("pointerup", finishDrag);
+window.addEventListener("pointercancel", finishDrag);
+
+function spawnEnemy() {
+const w = canvas.width;
+const isHeavy = state.modifierIdx === 3;
+const isFast = state.modifierIdx === 2;
+const hpBase = (28 + state.wave * 14) * (isHeavy ? 1.55 : 1);
+const speedBase = (28 + Math.min(45, state.wave * 2.2)) * (isFast ? 1.45 : 1);
+const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
+state.enemies.push({
+x: 24 + Math.random() * Math.max(20, w - 48),
+y: -16,
+r: sides === 6 ? 18 : 13,
+hp: hpBase,
+maxHp: hpBase,
+speed: speedBase,
+sides
+});
+}
+
+function spawnText(x, y, text, color) {
+state.texts.push({ x, y, text, color, life: 0.85 });
+}
+
+function fireModules(dt) {
+const multShots = state.modifierIdx === 1 ? 2 : 1;
+for (let i = 0; i < 25; i++) {
+const mod = state.grid[i];
+if (!mod) continue;
+const syn = getSynergyCount(i);
+const rateMult = (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
+mod.cooldown -= dt * rateMult;
+if (mod.cooldown > 0) continue;
+
+if (mod.type === "heal") {
+mod.cooldown = 3.2;
+const healAmt = mod.tier * 2.5;
+state.hp = Math.min(state.maxHp, state.hp + healAmt);
+continue;
+}
+
+if (!state.enemies.length) continue;
+const target = state.enemies[0];
+const baseAngle = Math.atan2(target.y - (canvas.height - 20), target.x - canvas.width * 0.5);
+
+if (mod.type === "laser") {
+mod.cooldown = 1.1;
+const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1);
+target.hp -= dmg;
+state.beams.push({ x1: canvas.width * 0.5, y1: canvas.height - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.14 });
+spawnText(target.x, target.y - 10, Math.round(dmg), "#38e8ff");
+} else if (mod.type === "bounce") {
+mod.cooldown = 1.35;
+for (let s = 0; s < multShots; s++) {
+const spread = (s - (multShots - 1) / 2) * 0.22;
+state.projectiles.push({
+x: canvas.width * 0.5,
+y: canvas.height - 14,
+vx: Math.cos(baseAngle + spread) * 260,
+vy: Math.sin(baseAngle + spread) * 260,
+dmg: mod.tier * 9,
+bounces: 2,
+color: "#e879f9"
+});
+}
+} else if (mod.type === "pulse") {
+mod.cooldown = 1.9;
+const dmg = mod.tier * 13;
+state.enemies.forEach(e => {
+if (Math.hypot(e.x - target.x, e.y - target.y) < 95) {
+e.hp -= dmg;
+state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
+}
+});
+spawnText(target.x, target.y - 14, AOE ${Math.round(dmg)}`, "#ffb020");
+}
+}
+}
+
+function updateArena(dt) {
+if (state.gameOver) return;
+const rect = canvas.parentElement.getBoundingClientRect();
+if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+canvas.width = Math.floor(rect.width);
+canvas.height = Math.floor(rect.height);
+}
+
+// Auto-spawn modulo anti-blocco
+state.spawnTimer += dt;
+if (state.spawnTimer >= state.spawnInterval) {
+state.spawnTimer = 0;
+addModuleSafe(createModule(1));
+}
+
+// Onde e modificatori Rift
+state.waveTimer += dt;
+if (state.waveTimer >= 12) {
+state.waveTimer = 0;
+state.wave += 1;
+state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
+document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
+}
+
+if (Math.random() < dt * (0.65 + state.wave * 0.08)) {
+spawnEnemy();
+}
+
+fireModules(dt);
+
+for (const p of state.projectiles) {
+p.x += p.vx * dt;
+p.y += p.vy * dt;
+if (p.x < 8 || p.x > canvas.width - 8) { p.vx *= -1; p.bounces--; }
+if (p.y < 8) { p.vy *= -1; p.bounces--; }
+for (const e of state.enemies) {
+if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 6) {
+e.hp -= p.dmg;
+p.bounces--;
+spawnText(e.x, e.y - 8, Math.round(p.dmg), p.color);
+break;
+}
+}
+}
+state.projectiles = state.projectiles.filter(p => p.bounces > 0 && p.y < canvas.height + 20);
+
+for (const e of state.enemies) {
+e.y += e.speed * dt;
+if (e.y >= canvas.height - 12) {
+state.hp -= Math.max(4, e.sides * 1.5);
+state.shake = 8;
+e.hp = 0;
+playTone(140, 0.16, "sawtooth", 0.08);
+}
+}
+
+state.enemies = state.enemies.filter(e => {
+if (e.hp <= 0) {
+if (e.y < canvas.height - 12) {
+state.score += 10 * state.wave;
+state.energy += 2;
+for (let k = 0; k < 5; k++) {
+state.particles.push({ x: e.x, y: e.y, life: 0.35, color: "#38e8ff" });
+}
+}
+return false;
+}
+return true;
+});
+
+state.beams.forEach(b => b.life -= dt);
+state.beams = state.beams.filter(b => b.life > 0);
+state.particles.forEach(pt => pt.life -= dt);
+state.particles = state.particles.filter(pt => pt.life > 0);
+state.texts.forEach(t => { t.y -= 28 * dt; t.life -= dt; });
+state.texts = state.texts.filter(t => t.life > 0);
+state.shake = Math.max(0, state.shake - dt * 28);
+
+if (state.hp <= 0) {
+state.hp = 0;
+state.gameOver = true;
+document.getElementById("finalStats").textContent = Ondata${state.wave} · Score ${state.score}`;
+document.getElementById("gameOver").classList.add("show");
+}
+}
+
+function drawArena() {
+ctx.save();
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+if (state.shake > 0) {
+ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+}
+
+for (const b of state.beams) {
+ctx.strokeStyle = b.color;
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(b.x1, b.y1);
+ctx.lineTo(b.x2, b.y2);
+ctx.stroke();
+}
+
+for (const p of state.projectiles) {
+ctx.fillStyle = p.color;
+ctx.beginPath();
+ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+ctx.fill();
+}
+
+for (const e of state.enemies) {
+ctx.fillStyle = e.sides === 6 ? "#f43f5e" : "#6366f1";
+ctx.strokeStyle = "#e0e7ff";
+ctx.lineWidth = 1.5;
+ctx.beginPath();
+for (let s = 0; s < e.sides; s++) {
+const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
+const px = e.x + Math.cos(ang) * e.r;
+const py = e.y + Math.sin(ang) * e.r;
+if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+}
+
+for (const pt of state.particles) {
+ctx.fillStyle = pt.color;
+ctx.globalAlpha = Math.max(0, pt.life * 2.5);
+ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+ctx.globalAlpha = 1;
+}
+
+ctx.font = "bold 12px system-ui";
+ctx.textAlign = "center";
+for (const t of state.texts) {
+ctx.fillStyle = t.color;
+ctx.globalAlpha = Math.max(0, t.life);
+ctx.fillText(t.text, t.x, t.y);
+ctx.globalAlpha = 1;
+}
+
+ctx.restore();
+}
+
+function renderHud() {
+document.getElementById("hudWave").textContent = state.wave;
+document.getElementById("hudHp").textContent = Math.ceil(state.hp);
+document.getElementById("hudEnergy").textContent = Math.floor(state.energy);
+document.getElementById("hudScore").textContent = state.score;
+
+const rem = Math.max(0, state.spawnInterval - state.spawnTimer);
+document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
+document.getElementById("spawnBar").style.width = ((state.spawnTimer / state.spawnInterval) * 100) + "%";
+
+document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver;
+}
+
+document.getElementById("btnSpawn").addEventListener("click", () => {
+if (state.energy < 10 || state.gameOver) return;
+state.energy -= 10;
+addModuleSafe(createModule(1));
+playTone(520, 0.08, "sine", 0.06);
+renderHud();
+});
+
+document.getElementById("btnSurge").addEventListener("click", () => {
+if (state.gameOver) return;
+// Anti-stallo: se non ci sono merge possibili, rigenera un modulo gratis; altrimenti costa 12 energia
+const freeStall = !hasAnyMerge();
+if (!freeStall && state.energy < 12) return;
+if (!freeStall) state.energy -= 12;
+addModuleSafe(createModule(freeStall ? 2 : 1));
+state.shake = 4;
+playTone(740, 0.12, "triangle", 0.07);
+renderHud();
+});
+
+document.getElementById("btnSound").addEventListener("click", (e) => {
+state.sound = !state.sound;
+e.currentTarget.textContent = state.sound ? "🔊" : "🔇";
+});
+
+document.getElementById("btnRetry").addEventListener("click", resetGame);
+
+function resetGame() {
+state.grid = Array(25).fill(null);
+state.reserve = [null, null, null];
+state.hp = 100;
+state.energy = 25;
+state.score = 0;
+state.wave = 1;
+state.waveTimer = 0;
+state.spawnTimer = 0;
+state.modifierIdx = 0;
+state.enemies = [];
+state.projectiles = [];
+state.beams = [];
+state.particles = [];
+state.texts = [];
+state.gameOver = false;
+document.getElementById("riftBadge").textContent = MODIFIERS[0];
+document.getElementById("gameOver").classList.remove("show");
+addModuleSafe(createModule(1));
+addModuleSafe(createModule(1));
+renderBoard();
+renderHud();
+}
+
+let last = performance.now();
+function loop(now) {
+const dt = Math.min(0.05, (now - last) / 1000);
+last = now;
+updateArena(dt);
+drawArena();
+renderHud();
+requestAnimationFrame(loop);
+}
+
+buildGridDom();
+resetGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
