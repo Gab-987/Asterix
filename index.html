@@ -248,7 +248,9 @@
           type: TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)],
           tier: tier || 1,
           overclock: Math.random() < 0.15,
-          cooldown: 0
+          cooldown: 0,
+          recoil: 0,
+          aimAngle: -Math.PI / 2
         };
       }
 
@@ -445,7 +447,9 @@
             type: mod.type,
             tier: nextTier,
             overclock: dstMod.overclock || mod.overclock || crit,
-            cooldown: 0
+            cooldown: 0,
+            recoil: 1,
+            aimAngle: -Math.PI / 2
           };
           getArr(source)[index] = null;
           state.score += nextTier * 25;
@@ -461,6 +465,22 @@
       }
       window.addEventListener("pointerup", finishDrag);
       window.addEventListener("pointercancel", finishDrag);
+
+      function getActiveCannons() {
+        const list = [];
+        for (let i = 0; i < 25; i++) {
+          if (state.grid[i]) list.push({ idx: i, mod: state.grid[i] });
+        }
+        return list;
+      }
+
+      function getCannonPos(slotIndex, total) {
+        const margin = 34;
+        const usable = Math.max(40, canvas.width - margin * 2);
+        const x = total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1);
+        const y = canvas.height - 16;
+        return { x: x, y: y };
+      }
 
       function spawnEnemy() {
         const w = Math.max(80, canvas.width);
@@ -482,44 +502,68 @@
 
       function fireModules(dt) {
         const multShots = state.modifierIdx === 1 ? 2 : 1;
-        for (let i = 0; i < 25; i++) {
-          const mod = state.grid[i];
-          if (!mod) continue;
-          mod.cooldown -= dt * (1 + getSynergyCount(i) * 0.25) * (mod.overclock ? 2 : 1);
-          if (mod.cooldown > 0) continue;
+        const cannons = getActiveCannons();
+        for (let c = 0; c < cannons.length; c++) {
+          const item = cannons[c];
+          const mod = item.mod;
+          const pos = getCannonPos(c, cannons.length);
+          mod.recoil = Math.max(0, (mod.recoil || 0) - dt * 4.5);
+
+          const syn = getSynergyCount(item.idx);
+          mod.cooldown -= dt * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
+
           if (mod.type === "heal") {
-            mod.cooldown = 3.2;
-            state.hp = Math.min(state.maxHp, state.hp + mod.tier * 2.5);
+            if (mod.cooldown <= 0) {
+              mod.cooldown = 3.2;
+              mod.recoil = 0.6;
+              state.hp = Math.min(state.maxHp, state.hp + mod.tier * 2.5);
+              spawnText(pos.x, pos.y - 26, "+" + (mod.tier * 2.5).toFixed(0), "#22e584");
+            }
             continue;
           }
-          if (!state.enemies.length) continue;
+
+          if (!state.enemies.length) {
+            mod.aimAngle += (-Math.PI / 2 - mod.aimAngle) * Math.min(1, dt * 6);
+            continue;
+          }
+
           const target = state.enemies[0];
-          const ang = Math.atan2(target.y - (canvas.height - 20), target.x - canvas.width * 0.5);
+          const ang = Math.atan2(target.y - pos.y, target.x - pos.x);
+          mod.aimAngle = ang;
+
+          if (mod.cooldown > 0) continue;
+
           if (mod.type === "laser") {
             mod.cooldown = 1.1;
-            const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1);
+            mod.recoil = 1;
+            const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
             target.hp -= dmg;
-            state.beams.push({ x1: canvas.width * 0.5, y1: canvas.height - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.16 });
+            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.16 });
             spawnText(target.x, target.y - target.r - 12, String(Math.round(dmg)), "#38e8ff");
           } else if (mod.type === "bounce") {
             mod.cooldown = 1.35;
-            for (let s = 0; s < multShots; s++) {
-              const sp = (s - (multShots - 1) / 2) * 0.22;
+            mod.recoil = 1;
+            const extraBarrels = mod.tier >= 5 ? 2 : (mod.tier >= 3 ? 1 : 0);
+            const shots = multShots + extraBarrels;
+            for (let s = 0; s < shots; s++) {
+              const sp = (s - (shots - 1) / 2) * 0.18;
               state.projectiles.push({
-                x: canvas.width * 0.5,
-                y: canvas.height - 14,
-                vx: Math.cos(ang + sp) * 260,
-                vy: Math.sin(ang + sp) * 260,
+                x: pos.x,
+                y: pos.y - 10,
+                vx: Math.cos(ang + sp) * 265,
+                vy: Math.sin(ang + sp) * 265,
                 dmg: mod.tier * 9,
-                bounces: 2,
+                bounces: 2 + Math.floor(mod.tier / 3),
                 color: "#e879f9"
               });
             }
           } else if (mod.type === "pulse") {
             mod.cooldown = 1.9;
+            mod.recoil = 1.15;
             const dmg = mod.tier * 13;
+            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
             state.enemies.forEach(function (e) {
-              if (Math.hypot(e.x - target.x, e.y - target.y) < 105) {
+              if (Math.hypot(e.x - target.x, e.y - target.y) < 105 + mod.tier * 6) {
                 e.hp -= dmg;
                 state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
               }
@@ -570,7 +614,7 @@
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
           e.y += e.speed * dt;
-          if (e.y >= canvas.height - 12) {
+          if (e.y >= canvas.height - 16) {
             state.hp -= Math.max(4, e.sides * 1.5);
             state.shake = 8;
             e.hp = 0;
@@ -579,7 +623,7 @@
         }
         state.enemies = state.enemies.filter(function (e) {
           if (e.hp <= 0) {
-            if (e.y < canvas.height - 12) {
+            if (e.y < canvas.height - 16) {
               state.score += 10 * state.wave;
               state.energy += 2;
               for (let k = 0; k < 6; k++) state.particles.push({ x: e.x, y: e.y, life: 0.35, color: "#38e8ff" });
@@ -605,11 +649,71 @@
         }
       }
 
+      function drawCannons() {
+        const cannons = getActiveCannons();
+        for (let c = 0; c < cannons.length; c++) {
+          const item = cannons[c];
+          const mod = item.mod;
+          const pos = getCannonPos(c, cannons.length);
+          const color = TYPES[mod.type].color;
+          const tier = mod.tier;
+          const scale = 1 + (tier - 1) * 0.11;
+          const recoilPx = (mod.recoil || 0) * 6;
+          const barrels = tier >= 6 ? 3 : (tier >= 3 ? 2 : 1);
+
+          ctx.save();
+          ctx.translate(pos.x, pos.y);
+
+          // Base del cannoncino
+          const baseR = 10 * Math.min(1.65, scale);
+          ctx.fillStyle = "#101a2e";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = tier >= 4 ? 2.8 : 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Canne rotanti con rinculo
+          ctx.rotate((mod.aimAngle || -Math.PI / 2) + Math.PI / 2);
+          const barrelLen = (15 + tier * 2.2) - recoilPx;
+          const barrelW = tier >= 5 ? 5.5 : 4;
+          ctx.fillStyle = color;
+
+          if (barrels === 1) {
+            ctx.fillRect(-barrelW / 2, -barrelLen, barrelW, barrelLen);
+          } else if (barrels === 2) {
+            ctx.fillRect(-barrelW - 1.5, -barrelLen, barrelW * 0.85, barrelLen);
+            ctx.fillRect(1.5, -barrelLen, barrelW * 0.85, barrelLen);
+          } else {
+            ctx.fillRect(-barrelW * 1.4, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
+            ctx.fillRect(-barrelW * 0.37, -barrelLen * 1.08, barrelW * 0.75, barrelLen * 1.08);
+            ctx.fillRect(barrelW * 0.65, -barrelLen * 0.88, barrelW * 0.75, barrelLen * 0.88);
+          }
+
+          ctx.restore();
+
+          // Etichetta Tier compatta sotto la base
+          ctx.font = "800 9px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillStyle = mod.overclock ? "#ffb020" : "#e2e8f0";
+          ctx.fillText("T" + tier + (mod.overclock ? "⚡" : ""), pos.x, canvas.height - 2);
+        }
+      }
+
       function drawArena() {
         if (!ctx) return;
         ctx.save();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+
+        // Linea di difesa in basso
+        ctx.strokeStyle = "rgba(56, 232, 255, 0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height - 28);
+        ctx.lineTo(canvas.width, canvas.height - 28);
+        ctx.stroke();
 
         for (let i = 0; i < state.beams.length; i++) {
           const b = state.beams[i];
@@ -651,6 +755,9 @@
           ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020";
           ctx.fillRect(e.x - barW / 2, e.y - e.r - 9, barW * hpRatio, barH);
         }
+
+        drawCannons();
+
         for (let i = 0; i < state.particles.length; i++) {
           const pt = state.particles[i];
           ctx.fillStyle = pt.color;
