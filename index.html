@@ -1070,9 +1070,9 @@
         const isHeavy = state.modifierIdx === 3;
         const isFast = state.modifierIdx === 2;
         const visualTier = getAsteroidVisualTier();
-        const timeScale = 1 + Math.min(2.2, (state.runElapsed / 140) * 0.65);
-        const waveScale = 1 + (state.wave - 1) * 0.11;
-        const hpBase = (28 + state.wave * 11) * 1.2 * timeScale * waveScale * (isHeavy ? 1.35 : 1);
+        const timeScale = 1 + Math.min(1.65, (state.runElapsed / 220) * 0.38);
+        const waveScale = 1 + Math.min(2.8, (state.wave - 1) * 0.065);
+        const hpBase = (20 + state.wave * 6.5) * timeScale * waveScale * (isHeavy ? 1.18 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
         const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.5;
         state.enemies.push({
@@ -1093,7 +1093,7 @@
 
       function spawnPrismaticAsteroid() {
         const w = Math.max(80, canvas.width);
-        const hpBase = (58 + state.wave * 18) * 1.3;
+        const hpBase = (42 + state.wave * 10) * 1.1;
         const radius = 29;
         state.enemies.push({
           x: 38 + Math.random() * Math.max(20, w - 76),
