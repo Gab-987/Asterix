@@ -209,8 +209,16 @@
         "Rift: Sciame Veloce",
         "Rift: Corazza Pesante"
       ];
-      const MELODY = [261.63, 329.63, 392.00, 523.25, 392.00, 349.23, 440.00, 587.33];
-      const BASS   = [130.81, 130.81, 98.00,  98.00,  110.00, 110.00, 146.83, 196.00];
+
+      // Progressione di accordi chill/ambient-synth (4 battute da 8 step = 32 step)
+      const CHORDS = [
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [146.83, 220.00, 261.63, 329.63], // Dm7
+        [130.81, 196.00, 246.94, 329.63], // Cmaj7
+        [164.81, 246.94, 293.66, 392.00]  // Em7 / tensione
+      ];
+      const BASS_ROOTS = [87.31, 73.42, 65.41, 82.41];
+      const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 3, 2];
 
       const stars = Array.from({ length: 34 }, function () {
         return {
@@ -241,12 +249,15 @@
         texts: [],
         shake: 0,
         time: 0,
+        tension: 0,
         gameOver: false,
         sound: true,
         music: true,
         musicStep: 0,
         musicTimer: 0,
         audioCtx: null,
+        musicBus: null,
+        musicFilter: null,
         drag: null
       };
 
@@ -260,7 +271,32 @@
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return null;
-          if (!state.audioCtx) state.audioCtx = new AC();
+          if (!state.audioCtx) {
+            const ac = new AC();
+            const filter = ac.createBiquadFilter();
+            filter.type = "lowpass";
+            filter.frequency.value = 950;
+            filter.Q.value = 1.2;
+
+            // Delay morbido per effetto ipnotico/rilassante
+            const delay = ac.createDelay(0.6);
+            delay.delayTime.value = 0.28;
+            const fb = ac.createGain();
+            fb.gain.value = 0.26;
+            const wet = ac.createGain();
+            wet.gain.value = 0.34;
+
+            filter.connect(ac.destination);
+            filter.connect(delay);
+            delay.connect(fb);
+            fb.connect(delay);
+            delay.connect(wet);
+            wet.connect(ac.destination);
+
+            state.audioCtx = ac;
+            state.musicFilter = filter;
+            state.musicBus = filter;
+          }
           if (state.audioCtx.state === "suspended") state.audioCtx.resume();
           return state.audioCtx;
         } catch (_) {
@@ -277,7 +313,7 @@
           const gain = ac.createGain();
           osc.type = type || "sine";
           osc.frequency.value = freq;
-          gain.gain.value = vol || 0.05;
+          gain.gain.value = vol || 0.045;
           osc.connect(gain);
           gain.connect(ac.destination);
           osc.start();
@@ -286,39 +322,109 @@
         } catch (_) {}
       }
 
+      function computeTension() {
+        const hpRisk = Math.max(0, 1 - state.hp / state.maxHp);
+        let proximityRisk = 0;
+        const dangerY = (canvas ? canvas.height : 320) * 0.62;
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          if (e.y > dangerY) {
+            proximityRisk = Math.max(proximityRisk, Math.min(1, (e.y - dangerY) / Math.max(40, (canvas ? canvas.height : 320) - dangerY)));
+          }
+        }
+        const waveRisk = Math.min(0.35, (state.wave - 1) * 0.03);
+        const riftRisk = state.modifierIdx === 2 || state.modifierIdx === 3 ? 0.16 : 0;
+        const target = Math.min(1, hpRisk * 0.55 + proximityRisk * 0.55 + waveRisk + riftRisk);
+        state.tension += (target - state.tension) * 0.08;
+      }
+
       function playMusicStep() {
         if (!state.music || state.gameOver) return;
         const ac = state.audioCtx;
-        if (!ac || ac.state !== "running") return;
+        if (!ac || ac.state !== "running" || !state.musicBus) return;
         try {
-          const step = state.musicStep % MELODY.length;
+          const t = state.tension;
+          const step = state.musicStep;
+          const bar = Math.floor(step / 8) % CHORDS.length;
+          const idxInBar = step % 8;
+          const chord = CHORDS[bar];
           const now = ac.currentTime;
-          const noteDur = Math.max(0.14, 0.28 - Math.min(0.08, state.wave * 0.008));
+
+          // Apertura del filtro con la tensione
+          if (state.musicFilter) {
+            const targetCutoff = 680 + t * 2600;
+            state.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.08);
+            state.musicFilter.Q.setTargetAtTime(1.1 + t * 4.2, now, 0.08);
+          }
+
+          // Pad caldo all'inizio di ogni battuta
+          if (idxInBar === 0) {
+            const padNotes = t > 0.65 ? [chord[0], chord[1], chord[3]] : [chord[0], chord[2]];
+            for (let n = 0; n < padNotes.length; n++) {
+              const pad = ac.createOscillator();
+              const padGain = ac.createGain();
+              pad.type = "sine";
+              pad.frequency.setValueAtTime(padNotes[n], now);
+              const dur = Math.max(0.9, 1.9 - t * 0.7);
+              padGain.gain.setValueAtTime(0.0001, now);
+              padGain.gain.linearRampToValueAtTime(0.016, now + 0.25);
+              padGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+              pad.connect(padGain);
+              padGain.connect(state.musicBus);
+              pad.start(now);
+              pad.stop(now + dur + 0.05);
+            }
+          }
+
+          // Arpeggio ipnotico con variazione ogni 2 battute
+          const arpSlot = ARP_PATTERN[idxInBar];
+          let note = chord[arpSlot % chord.length];
+          if (bar === 3 && idxInBar >= 5) note *= t > 0.5 ? 1.5 : 1.125;
+          if (t > 0.72 && idxInBar % 2 === 1) note *= 2;
 
           const lead = ac.createOscillator();
           const leadGain = ac.createGain();
-          lead.type = "triangle";
-          lead.frequency.setValueAtTime(MELODY[step], now);
+          lead.type = t > 0.55 ? "sawtooth" : "triangle";
+          lead.frequency.setValueAtTime(note, now);
+          const noteDur = 0.22 - t * 0.08;
           leadGain.gain.setValueAtTime(0.0001, now);
-          leadGain.gain.linearRampToValueAtTime(0.022, now + 0.02);
+          leadGain.gain.linearRampToValueAtTime(0.016 + t * 0.012, now + 0.02);
           leadGain.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
           lead.connect(leadGain);
-          leadGain.connect(ac.destination);
+          leadGain.connect(state.musicBus);
           lead.start(now);
-          lead.stop(now + noteDur + 0.02);
+          lead.stop(now + noteDur + 0.03);
 
-          if (step % 2 === 0) {
+          // Basso pulsante: discreto in calma, pressante in pericolo
+          if (idxInBar === 0 || idxInBar === 4 || (t > 0.52 && idxInBar % 2 === 0)) {
             const bass = ac.createOscillator();
             const bassGain = ac.createGain();
-            bass.type = "sine";
-            bass.frequency.setValueAtTime(BASS[step], now);
-            bassGain.gain.setValueAtTime(0.028, now);
-            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + noteDur * 1.8);
+            bass.type = t > 0.6 ? "triangle" : "sine";
+            const bassFreq = (t > 0.78 && idxInBar === 6) ? BASS_ROOTS[bar] * 1.5 : BASS_ROOTS[bar];
+            bass.frequency.setValueAtTime(bassFreq, now);
+            bassGain.gain.setValueAtTime(0.024 + t * 0.025, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
             bass.connect(bassGain);
-            bassGain.connect(ac.destination);
+            bassGain.connect(state.musicBus);
             bass.start(now);
-            bass.stop(now + noteDur * 1.9);
+            bass.stop(now + 0.36);
           }
+
+          // Pulsazione ritmica leggera solo quando la tensione sale
+          if (t > 0.42 && (idxInBar % 2 === 0 || (t > 0.75 && idxInBar === 7))) {
+            const pulse = ac.createOscillator();
+            const pGain = ac.createGain();
+            pulse.type = "sine";
+            pulse.frequency.setValueAtTime(115 + t * 45, now);
+            pulse.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+            pGain.gain.setValueAtTime(0.02 + t * 0.03, now);
+            pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+            pulse.connect(pGain);
+            pGain.connect(ac.destination);
+            pulse.start(now);
+            pulse.stop(now + 0.12);
+          }
+
           state.musicStep++;
         } catch (_) {}
       }
@@ -662,8 +768,10 @@
       function updateArena(dt) {
         if (state.gameOver || !canvas) return;
         state.time += dt;
+        computeTension();
 
-        const beatInterval = Math.max(0.16, 0.30 - Math.min(0.09, state.wave * 0.008));
+        // Ritmo adattivo: 0.42s in calma -> 0.20s sotto pressione
+        const beatInterval = 0.42 - state.tension * 0.22;
         state.musicTimer += dt;
         if (state.musicTimer >= beatInterval) {
           state.musicTimer = 0;
@@ -753,15 +861,15 @@
       function drawBackdrop() {
         const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, "#050916");
-        grad.addColorStop(0.6, "#081226");
-        grad.addColorStop(1, "#0d1a33");
+        grad.addColorStop(0.6, state.tension > 0.6 ? "#1b0d24" : "#081226");
+        grad.addColorStop(1, state.tension > 0.6 ? "#2a0e22" : "#0d1a33");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.strokeStyle = "rgba(56, 232, 255, 0.06)";
+        ctx.strokeStyle = state.tension > 0.6 ? "rgba(244, 63, 94, 0.08)" : "rgba(56, 232, 255, 0.06)";
         ctx.lineWidth = 1;
         const step = 36;
-        const offset = (state.time * 14) % step;
+        const offset = (state.time * (14 + state.tension * 28)) % step;
         for (let y = offset; y < canvas.height - 28; y += step) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
         }
@@ -837,7 +945,7 @@
 
         drawBackdrop();
 
-        ctx.strokeStyle = "rgba(56, 232, 255, 0.34)";
+        ctx.strokeStyle = state.tension > 0.65 ? "rgba(244, 63, 94, 0.55)" : "rgba(56, 232, 255, 0.34)";
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(0, canvas.height - 28);
@@ -977,6 +1085,7 @@
         state.waveTimer = 0;
         state.spawnTimer = 0;
         state.modifierIdx = 0;
+        state.tension = 0;
         state.enemies = [];
         state.projectiles = [];
         state.beams = [];
