@@ -548,9 +548,9 @@
             const delay = ac.createDelay(0.6);
             delay.delayTime.value = 0.26;
             const fb = ac.createGain();
-            fb.gain.value = 0.25;
+            fb.gain.value = 0.14;
             const wet = ac.createGain();
-            wet.gain.value = 0.34;
+            wet.gain.value = 0.2;
 
             filter.connect(ac.destination);
             filter.connect(delay);
@@ -724,20 +724,6 @@
             bassGain.connect(state.musicBus);
             bass.start(now);
             bass.stop(now + 0.36);
-          }
-
-          if (t > 0.42 && (idxInBar % 2 === 0 || (t > 0.75 && idxInBar === 7))) {
-            const pulse = ac.createOscillator();
-            const pGain = ac.createGain();
-            pulse.type = "sine";
-            pulse.frequency.setValueAtTime(115 + t * 45, now);
-            pulse.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-            pGain.gain.setValueAtTime(0.025 + t * 0.035, now);
-            pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
-            pulse.connect(pGain);
-            pGain.connect(ac.destination);
-            pulse.start(now);
-            pulse.stop(now + 0.12);
           }
 
           state.musicStep++;
@@ -1034,7 +1020,6 @@
       }
 
       function getAsteroidVisualTier() {
-        // Cresce sia con le ondate sia con il tempo trascorso nella partita
         const byTime = Math.floor(state.runElapsed / 24);
         const byWave = Math.floor((state.wave - 1) / 2);
         return Math.min(5, Math.max(1, 1 + Math.floor((byTime + byWave) / 2)));
@@ -1047,7 +1032,6 @@
         const visualTier = getAsteroidVisualTier();
         const timeScale = 1 + Math.pow(state.runElapsed / 65, 1.18) * 0.9;
         const waveScale = 1 + (state.wave - 1) * 0.24;
-        // 1.5x più resistenti all'inizio, poi scalano sempre più forte
         const hpBase = (34 + state.wave * 15) * 1.5 * timeScale * waveScale * (isHeavy ? 1.6 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
         const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.6;
@@ -1393,7 +1377,6 @@
         ctx.save();
         ctx.translate(e.x, e.y);
 
-        // Anello orbitale sui gradi 3+
         if (vt >= 3) {
           ctx.save();
           ctx.rotate(-(e.rot || 0) * 0.7);
@@ -1414,7 +1397,6 @@
         ctx.strokeStyle = pal.stroke;
         ctx.lineWidth = 1.8 + vt * 0.35;
 
-        // Sagoma sfaccettata che diventa più frastagliata/elaborata col tempo
         ctx.beginPath();
         for (let s = 0; s < spikes; s++) {
           const ang = (s / spikes) * Math.PI * 2 - Math.PI / 2;
@@ -1427,7 +1409,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Nucleo energetico interno sui gradi 2+
         if (vt >= 2) {
           const pulse = 0.8 + 0.2 * Math.sin(state.time * 6 + e.x);
           ctx.fillStyle = pal.core;
@@ -1438,7 +1419,6 @@
           ctx.globalAlpha = 1;
         }
 
-        // Cristalli / punte esterne sui gradi 4+
         if (vt >= 4) {
           ctx.fillStyle = pal.stroke;
           for (let k = 0; k < 3; k++) {
