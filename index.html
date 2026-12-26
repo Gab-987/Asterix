@@ -35,15 +35,15 @@
       gap: 5px;
     }
     .hud {
-      display: grid; grid-template-columns: repeat(4, 1fr) auto auto; gap: 5px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 9px;
+      display: grid; grid-template-columns: repeat(5, 1fr) auto auto; gap: 4px; align-items: center;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 8px;
       flex-shrink: 0; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
-    .stat span { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .stat strong { font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(56, 232, 255, 0.25); }
+    .stat span { display: block; font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat strong { font-size: 12.5px; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(56, 232, 255, 0.25); }
     .icon-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 5px 8px; font-size: 13px; cursor: pointer;
+      border-radius: 9px; padding: 5px 7px; font-size: 13px; cursor: pointer;
     }
     .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
@@ -59,6 +59,13 @@
       color: #f3e8ff; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
       pointer-events: none; box-shadow: 0 0 14px rgba(168, 85, 247, 0.35);
     }
+    .combo-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(255, 176, 32, 0.18); border: 1px solid rgba(255, 176, 32, 0.75);
+      color: #fde68a; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
+      pointer-events: none; display: none;
+    }
+    .combo-badge.show { display: block; }
     .spawn-bar-wrap {
       background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 5px 9px;
       display: flex; flex-direction: column; gap: 3px; flex-shrink: 0;
@@ -90,12 +97,17 @@
     }
     .cell.drop-ok { border-color: var(--green); box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35); }
     .cell.drop-merge { border-color: var(--amber); box-shadow: inset 0 0 12px rgba(255, 176, 32, 0.45); }
+    .cell.match-hint { border-color: rgba(255, 176, 32, 0.72); box-shadow: inset 0 0 8px rgba(255, 176, 32, 0.28); }
     .module {
       width: 94%; height: 94%; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; cursor: grab; touch-action: none;
       border: 1px solid rgba(255,255,255,0.34); position: relative;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .module.rare {
+      border: 1.8px solid #fde047;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.65), 0 4px 12px rgba(0, 0, 0, 0.4);
     }
     .module[data-type="laser"] { background: linear-gradient(145deg, #22d3ee, #1d4ed8); }
     .module[data-type="bounce"] { background: linear-gradient(145deg, #c084fc, #db2777); }
@@ -146,8 +158,16 @@
     .overlay.show { display: flex; }
     .modal {
       width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 12px;
+      border-radius: 16px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 10px;
     }
+    .card-choices { display: flex; flex-direction: column; gap: 8px; }
+    .card-btn {
+      background: var(--panel-2); border: 1px solid rgba(250, 204, 21, 0.55);
+      color: var(--text); border-radius: 12px; padding: 11px 12px; text-align: left; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .card-btn strong { font-size: 13px; color: #fef08a; }
+    .card-btn span { font-size: 11px; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -157,12 +177,14 @@
       <div class="stat"><span>Scafo</span><strong id="hudHp">100</strong></div>
       <div class="stat"><span>Energia</span><strong id="hudEnergy">25</strong></div>
       <div class="stat"><span>Score</span><strong id="hudScore">0</strong></div>
+      <div class="stat"><span>Record</span><strong id="hudBest">0</strong></div>
       <button class="icon-btn" id="btnMusic" type="button" title="Musichetta">🎵</button>
       <button class="icon-btn" id="btnSound" type="button" title="Effetti">🔊</button>
     </div>
     <div class="arena-wrap">
       <canvas id="arena"></canvas>
       <div class="rift-badge" id="riftBadge">Rift: Normale</div>
+      <div class="combo-badge" id="comboBadge">COMBO x2</div>
     </div>
     <div class="spawn-bar-wrap">
       <div class="spawn-top">
@@ -186,16 +208,27 @@
       <button class="btn" id="btnSurge" type="button">⚡ Reroll / Surge</button>
     </div>
   </div>
+
+  <div class="overlay" id="perkModal">
+    <div class="modal">
+      <h2>Scegli una Carta Rift</h2>
+      <p style="margin:0;font-size:12px;color:var(--muted);">Potenziamento temporaneo per questa run</p>
+      <div class="card-choices" id="perkChoices"></div>
+    </div>
+  </div>
+
   <div class="overlay" id="gameOver">
     <div class="modal">
       <h2>Scafo Distrutto</h2>
       <p id="finalStats">Ondata 1 · Score 0</p>
+      <p id="bestStats" style="margin:0;font-size:12px;color:#fde047;">Record: Ondata 1 · Score 0</p>
       <button class="btn primary" id="btnRetry" type="button">Rigioca Subito</button>
     </div>
   </div>
 
   <script>
     (function () {
+      const STORAGE_KEY = "riftloop_best_v1";
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
         bounce: { icon: "🔮", color: "#e879f9" },
@@ -208,6 +241,12 @@
         "Rift: Proiettili x2",
         "Rift: Sciame Veloce",
         "Rift: Corazza Pesante"
+      ];
+      const PERK_POOL = [
+        { id: "fireRate", title: "⚡ Sovraccarico Cadenza", desc: "+35% velocità di fuoco a tutti i cannoncini" },
+        { id: "hullRepair", title: "🛡️ Riparazione Emergenza", desc: "Ripara +40 Scafo e aumenta Max HP di +20" },
+        { id: "energySurge", title: "🔋 Condotto Energetico", desc: "+35 Energia immediata e -0.7s allo spawn auto" },
+        { id: "rareDrop", title: "✨ Modulo Dorato Omaggio", desc: "Aggiunge subito un modulo raro T2 con Overclock" }
       ];
 
       const CHORDS = [
@@ -229,6 +268,23 @@
         };
       });
 
+      function loadBest() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { wave: 1, score: 0 };
+          const parsed = JSON.parse(raw);
+          return { wave: Number(parsed.wave) || 1, score: Number(parsed.score) || 0 };
+        } catch (_) {
+          return { wave: 1, score: 0 };
+        }
+      }
+
+      function saveBest() {
+        if (state.score > state.best.score) state.best.score = state.score;
+        if (state.wave > state.best.wave) state.best.wave = state.wave;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.best)); } catch (_) {}
+      }
+
       const state = {
         grid: Array(25).fill(null),
         reserve: [null, null, null],
@@ -236,11 +292,16 @@
         maxHp: 100,
         energy: 25,
         score: 0,
+        best: loadBest(),
         wave: 1,
         waveTimer: 0,
         spawnTimer: 0,
         spawnInterval: 5.0,
+        fireRateMult: 1,
         modifierIdx: 0,
+        combo: 0,
+        comboTimer: 0,
+        pausedForPerk: false,
         enemies: [],
         projectiles: [],
         beams: [],
@@ -378,7 +439,7 @@
       }
 
       function computeTension() {
-        const hpRisk = Math.max(0, 1 - state.hp / state.maxHp);
+        const hpRisk = Math.max(0, 1 - state.hp / Math.max(1, state.maxHp));
         let proximityRisk = 0;
         const dangerY = (canvas ? canvas.height : 320) * 0.62;
         for (let i = 0; i < state.enemies.length; i++) {
@@ -406,8 +467,7 @@
           const now = ac.currentTime;
 
           if (state.musicFilter) {
-            const targetCutoff = 680 + t * 2600;
-            state.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.08);
+            state.musicFilter.frequency.setTargetAtTime(680 + t * 2600, now, 0.08);
             state.musicFilter.Q.setTargetAtTime(1.1 + t * 4.2, now, 0.08);
           }
 
@@ -479,16 +539,17 @@
         } catch (_) {}
       }
 
-      window.addEventListener("pointerdown", function () {
-        ensureAudio();
-      }, { passive: true });
+      window.addEventListener("pointerdown", function () { ensureAudio(); }, { passive: true });
 
-      function createModule(tier) {
+      function createModule(tier, forceRare) {
+        const isRare = Boolean(forceRare) || Math.random() < 0.09;
+        const baseTier = isRare ? Math.max(tier || 1, Math.random() < 0.3 ? 3 : 2) : (tier || 1);
         return {
           id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
           type: TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)],
-          tier: tier || 1,
-          overclock: Math.random() < 0.15,
+          tier: Math.min(8, baseTier),
+          rare: isRare,
+          overclock: isRare || Math.random() < 0.15,
           cooldown: 0,
           recoil: 0,
           aimAngle: -Math.PI / 2
@@ -530,7 +591,7 @@
 
       function makeModuleEl(mod, source, index) {
         const el = document.createElement("div");
-        el.className = "module" + (mod.overclock ? " overclock" : "");
+        el.className = "module" + (mod.overclock ? " overclock" : "") + (mod.rare ? " rare" : "");
         el.dataset.type = mod.type;
         el.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
         el.addEventListener("pointerdown", function (e) { startDrag(e, mod, source, index); });
@@ -591,7 +652,7 @@
       function renderBoard() {
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
           cell.innerHTML = "";
-          cell.classList.remove("drop-ok", "drop-merge");
+          cell.classList.remove("drop-ok", "drop-merge", "match-hint");
           if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
         });
         document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
@@ -604,22 +665,29 @@
       function clearDrag() {
         if (state.drag && state.drag.ghost) state.drag.ghost.remove();
         trashEl.classList.remove("active");
-        gridEl.querySelectorAll(".cell").forEach(function (c) { c.classList.remove("drop-ok", "drop-merge"); });
+        gridEl.querySelectorAll(".cell").forEach(function (c) { c.classList.remove("drop-ok", "drop-merge", "match-hint"); });
         state.drag = null;
       }
 
       function startDrag(e, mod, source, index) {
-        if (state.gameOver) return;
+        if (state.gameOver || state.pausedForPerk) return;
         e.preventDefault();
         clearDrag();
         const ghost = document.createElement("div");
-        ghost.className = "module drag-ghost";
+        ghost.className = "module drag-ghost" + (mod.rare ? " rare" : "");
         ghost.dataset.type = mod.type;
         ghost.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
         ghost.style.left = e.clientX + "px";
         ghost.style.top = e.clientY + "px";
         document.body.appendChild(ghost);
         state.drag = { mod: mod, source: source, index: index, ghost: ghost };
+
+        gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
+          const ex = state.grid[i];
+          if (ex && ex.type === mod.type && ex.tier === mod.tier && !(source === "grid" && index === i)) {
+            cell.classList.add("match-hint");
+          }
+        });
       }
 
       function findDropTarget(x, y) {
@@ -683,24 +751,31 @@
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
           const nextTier = Math.min(8, dstMod.tier + 1);
           const crit = Math.random() < 0.15;
+          const isRare = dstMod.rare || mod.rare || nextTier >= 4;
+          state.combo += 1;
+          state.comboTimer = 4.2;
+          const bonusEnergy = Math.min(14, state.combo * 2);
+          state.energy += bonusEnergy;
           dstArr[target.index] = {
             id: dstMod.id,
             type: mod.type,
             tier: nextTier,
+            rare: isRare,
             overclock: dstMod.overclock || mod.overclock || crit,
             cooldown: 0,
             recoil: 1,
             aimAngle: -Math.PI / 2
           };
           getArr(source)[index] = null;
-          state.score += nextTier * 25;
+          state.score += nextTier * 25 * Math.max(1, state.combo);
           state.shake = Math.max(state.shake, 6);
-          if (nextTier >= 4 || crit) {
+          saveBest();
+          if (nextTier >= 4 || crit || state.combo >= 3) {
             playTriumphFanfare();
           } else {
-            playTone(620, 0.14, "triangle", 0.08);
+            playTone(620 + state.combo * 45, 0.14, "triangle", 0.08);
           }
-          spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "OVERCLOCK T" : "MERGE T") + nextTier, "#ffb020");
+          spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "OVERCLOCK T" : "MERGE T") + nextTier + (state.combo > 1 ? " x" + state.combo : ""), "#ffb020");
         } else {
           dstArr[target.index] = mod;
           getArr(source)[index] = dstMod;
@@ -710,6 +785,32 @@
       }
       window.addEventListener("pointerup", finishDrag);
       window.addEventListener("pointercancel", finishDrag);
+
+      function openPerkModal() {
+        state.pausedForPerk = true;
+        const container = document.getElementById("perkChoices");
+        container.innerHTML = "";
+        const copy = PERK_POOL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+        for (let i = 0; i < copy.length; i++) {
+          const perk = copy[i];
+          const btn = document.createElement("button");
+          btn.className = "card-btn";
+          btn.type = "button";
+          btn.innerHTML = "<strong>" + perk.title + "</strong><span>" + perk.desc + "</span>";
+          btn.addEventListener("click", function () {
+            if (perk.id === "fireRate") state.fireRateMult += 0.35;
+            if (perk.id === "hullRepair") { state.maxHp += 20; state.hp = Math.min(state.maxHp, state.hp + 40); }
+            if (perk.id === "energySurge") { state.energy += 35; state.spawnInterval = Math.max(2.6, state.spawnInterval - 0.7); }
+            if (perk.id === "rareDrop") addModuleSafe(createModule(2, true));
+            document.getElementById("perkModal").classList.remove("show");
+            state.pausedForPerk = false;
+            playTriumphFanfare();
+            renderHud();
+          });
+          container.appendChild(btn);
+        }
+        document.getElementById("perkModal").classList.add("show");
+      }
 
       function getActiveCannons() {
         const list = [];
@@ -756,7 +857,7 @@
           mod.recoil = Math.max(0, (mod.recoil || 0) - dt * 4.5);
 
           const syn = getSynergyCount(item.idx);
-          mod.cooldown -= dt * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
+          mod.cooldown -= dt * state.fireRateMult * (1 + syn * 0.25) * (mod.overclock ? 2 : 1);
 
           if (mod.type === "heal") {
             if (mod.cooldown <= 0) {
@@ -779,12 +880,13 @@
 
           if (mod.cooldown > 0) continue;
 
+          const rareMult = mod.rare ? 1.3 : 1;
           if (mod.type === "laser") {
             mod.cooldown = 1.1;
             mod.recoil = 1;
-            const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
+            const dmg = mod.tier * 11 * rareMult * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
             target.hp -= dmg;
-            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#38e8ff", life: 0.16 });
+            state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: mod.rare ? "#fde047" : "#38e8ff", life: 0.16 });
             spawnText(target.x, target.y - target.r - 12, String(Math.round(dmg)), "#38e8ff");
           } else if (mod.type === "bounce") {
             mod.cooldown = 1.35;
@@ -798,15 +900,15 @@
                 y: pos.y - 10,
                 vx: Math.cos(ang + sp) * 265,
                 vy: Math.sin(ang + sp) * 265,
-                dmg: mod.tier * 9,
+                dmg: mod.tier * 9 * rareMult,
                 bounces: 2 + Math.floor(mod.tier / 3),
-                color: "#e879f9"
+                color: mod.rare ? "#fde047" : "#e879f9"
               });
             }
           } else if (mod.type === "pulse") {
             mod.cooldown = 1.9;
             mod.recoil = 1.15;
-            const dmg = mod.tier * 13;
+            const dmg = mod.tier * 13 * rareMult;
             state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
             state.enemies.forEach(function (e) {
               if (Math.hypot(e.x - target.x, e.y - target.y) < 105 + mod.tier * 6) {
@@ -820,9 +922,14 @@
       }
 
       function updateArena(dt) {
-        if (state.gameOver || !canvas) return;
+        if (state.gameOver || state.pausedForPerk || !canvas) return;
         state.time += dt;
         computeTension();
+
+        if (state.comboTimer > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) state.combo = 0;
+        }
 
         const beatInterval = 0.42 - state.tension * 0.22;
         state.musicTimer += dt;
@@ -848,9 +955,13 @@
         if (state.waveTimer >= 12) {
           state.waveTimer = 0;
           state.wave += 1;
+          saveBest();
           state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
           document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
-          if (state.wave % 5 === 0) playTriumphFanfare();
+          if (state.wave % 5 === 0) {
+            playTriumphFanfare();
+            openPerkModal();
+          }
         }
         if (Math.random() < dt * (0.65 + state.wave * 0.08)) spawnEnemy();
         fireModules(dt);
@@ -889,6 +1000,7 @@
             if (e.y < canvas.height - 16) {
               state.score += 10 * state.wave;
               state.energy += 2;
+              saveBest();
               for (let k = 0; k < 8; k++) state.particles.push({ x: e.x, y: e.y, life: 0.4, color: e.sides === 6 ? "#fb7185" : "#38e8ff" });
             }
             return false;
@@ -907,11 +1019,13 @@
         if (state.hp <= 0) {
           state.hp = 0;
           state.gameOver = true;
+          saveBest();
           if (!state.gameOverPlayed) {
             state.gameOverPlayed = true;
             playGameOverJingle();
           }
           document.getElementById("finalStats").textContent = "Ondata " + state.wave + " · Score " + state.score;
+          document.getElementById("bestStats").textContent = "Record: Ondata " + state.best.wave + " · Score " + state.best.score;
           document.getElementById("gameOver").classList.add("show");
         }
       }
@@ -950,7 +1064,7 @@
           const item = cannons[c];
           const mod = item.mod;
           const pos = getCannonPos(c, cannons.length);
-          const color = TYPES[mod.type].color;
+          const color = mod.rare ? "#fde047" : TYPES[mod.type].color;
           const tier = mod.tier;
           const scale = 1 + (tier - 1) * 0.11;
           const recoilPx = (mod.recoil || 0) * 6;
@@ -1012,79 +1126,45 @@
 
         for (let i = 0; i < state.beams.length; i++) {
           const b = state.beams[i];
-          ctx.save();
-          ctx.shadowColor = b.color;
-          ctx.shadowBlur = 14;
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = 4.5;
-          ctx.beginPath();
-          ctx.moveTo(b.x1, b.y1);
-          ctx.lineTo(b.x2, b.y2);
-          ctx.stroke();
-          ctx.restore();
+          ctx.save(); ctx.shadowColor = b.color; ctx.shadowBlur = 14; ctx.strokeStyle = b.color; ctx.lineWidth = 4.5;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore();
         }
         for (let i = 0; i < state.projectiles.length; i++) {
           const p = state.projectiles[i];
-          ctx.save();
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = 12;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         }
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
           const fill = e.sides === 6 ? "#f43f5e" : "#6366f1";
-          ctx.save();
-          ctx.translate(e.x, e.y);
-          ctx.rotate(e.rot || 0);
-          ctx.shadowColor = fill;
-          ctx.shadowBlur = 14;
-          ctx.fillStyle = fill;
-          ctx.strokeStyle = "#f8fafc";
-          ctx.lineWidth = 2;
+          ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0);
+          ctx.shadowColor = fill; ctx.shadowBlur = 14; ctx.fillStyle = fill; ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
           ctx.beginPath();
           for (let s = 0; s < e.sides; s++) {
             const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
-            const px = Math.cos(ang) * e.r;
-            const py = Math.sin(ang) * e.r;
+            const px = Math.cos(ang) * e.r, py = Math.sin(ang) * e.r;
             if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
+          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 
-          const barW = e.r * 1.9;
-          const barH = 4.5;
+          const barW = e.r * 1.9, barH = 4.5;
           const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-          ctx.fillStyle = "rgba(6, 10, 18, 0.88)";
-          ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW, barH);
-          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020";
-          ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW * hpRatio, barH);
+          ctx.fillStyle = "rgba(6, 10, 18, 0.88)"; ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW, barH);
+          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020"; ctx.fillRect(e.x - barW / 2, e.y - e.r - 10, barW * hpRatio, barH);
         }
 
         drawCannons();
 
         for (let i = 0; i < state.particles.length; i++) {
           const pt = state.particles[i];
-          ctx.fillStyle = pt.color;
-          ctx.globalAlpha = Math.max(0, pt.life * 2.4);
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = 1;
+          ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, pt.life * 2.4);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         }
-        ctx.font = "800 14px system-ui";
-        ctx.textAlign = "center";
+        ctx.font = "800 14px system-ui"; ctx.textAlign = "center";
         for (let i = 0; i < state.texts.length; i++) {
           const t = state.texts[i];
-          ctx.fillStyle = t.color;
-          ctx.globalAlpha = Math.max(0, t.life);
-          ctx.fillText(t.text, t.x, t.y);
-          ctx.globalAlpha = 1;
+          ctx.fillStyle = t.color; ctx.globalAlpha = Math.max(0, t.life);
+          ctx.fillText(t.text, t.x, t.y); ctx.globalAlpha = 1;
         }
         ctx.restore();
       }
@@ -1094,14 +1174,18 @@
         document.getElementById("hudHp").textContent = String(Math.ceil(state.hp));
         document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
         document.getElementById("hudScore").textContent = String(state.score);
+        document.getElementById("hudBest").textContent = String(state.best.score);
+        const comboEl = document.getElementById("comboBadge");
+        comboEl.classList.toggle("show", state.combo >= 2);
+        comboEl.textContent = "COMBO x" + state.combo;
         const rem = Math.max(0, state.spawnInterval - state.spawnTimer);
         document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
         document.getElementById("spawnBar").style.width = ((state.spawnTimer / state.spawnInterval) * 100) + "%";
-        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver;
+        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver || state.pausedForPerk;
       }
 
       document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.energy < 10 || state.gameOver) return;
+        if (state.energy < 10 || state.gameOver || state.pausedForPerk) return;
         state.energy -= 10;
         addModuleSafe(createModule(1));
         playTone(520, 0.08, "sine", 0.06);
@@ -1109,11 +1193,11 @@
       });
 
       document.getElementById("btnSurge").addEventListener("click", function () {
-        if (state.gameOver) return;
+        if (state.gameOver || state.pausedForPerk) return;
         const freeStall = !hasAnyMerge();
         if (!freeStall && state.energy < 12) return;
         if (!freeStall) state.energy -= 12;
-        addModuleSafe(createModule(freeStall ? 2 : 1));
+        addModuleSafe(createModule(freeStall ? 2 : 1, freeStall));
         state.shake = 4;
         playTone(740, 0.12, "triangle", 0.07);
         renderHud();
@@ -1136,27 +1220,18 @@
       function resetGame() {
         state.grid = Array(25).fill(null);
         state.reserve = [null, null, null];
-        state.hp = 100;
-        state.energy = 25;
-        state.score = 0;
-        state.wave = 1;
-        state.waveTimer = 0;
-        state.spawnTimer = 0;
-        state.modifierIdx = 0;
-        state.tension = 0;
-        state.enemies = [];
-        state.projectiles = [];
-        state.beams = [];
-        state.particles = [];
-        state.texts = [];
-        state.gameOver = false;
-        state.gameOverPlayed = false;
+        state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
+        state.wave = 1; state.waveTimer = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
+        state.fireRateMult = 1; state.modifierIdx = 0; state.tension = 0;
+        state.combo = 0; state.comboTimer = 0; state.pausedForPerk = false;
+        state.enemies = []; state.projectiles = []; state.beams = []; state.particles = []; state.texts = [];
+        state.gameOver = false; state.gameOverPlayed = false;
         document.getElementById("riftBadge").textContent = MODIFIERS[0];
+        document.getElementById("perkModal").classList.remove("show");
         document.getElementById("gameOver").classList.remove("show");
         state.grid[12] = createModule(1);
         state.grid[13] = createModule(1);
-        renderBoard();
-        renderHud();
+        renderBoard(); renderHud();
       }
 
       let last = performance.now();
@@ -1164,9 +1239,7 @@
         try {
           const dt = Math.min(0.05, (now - last) / 1000);
           last = now;
-          updateArena(dt);
-          drawArena();
-          renderHud();
+          updateArena(dt); drawArena(); renderHud();
         } catch (_) {}
         requestAnimationFrame(loop);
       }
