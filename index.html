@@ -207,7 +207,7 @@
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
     }
     .modal h2 { margin: 0; font-size: 19px; }
-    .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
+    .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; word-break: break-word; }
     .rules-list {
       text-align: left; font-size: 12px; line-height: 1.45; color: var(--text);
       display: flex; flex-direction: column; gap: 7px;
@@ -237,7 +237,7 @@
     .lb-meta { text-align: right; font-variant-numeric: tabular-nums; }
     .lb-meta strong { display: block; color: var(--cyan); font-size: 12px; }
     .lb-meta small { color: var(--muted); font-size: 10px; }
-    .saved-msg { font-size: 11px; color: var(--green); min-height: 15px; }
+    .saved-msg { font-size: 11px; color: var(--green); min-height: 15px; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -333,7 +333,7 @@
   <script>
     (function () {
       const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
-      const SUPABASE_ANON_KEY = "Sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
+      const SUPABASE_ANON_KEY = "sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
       const STORAGE_KEY = "riftloop_best_v1";
@@ -415,9 +415,20 @@
         try { localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 10))); } catch (_) {}
       }
 
+      function formatHttpError(res, bodyText) {
+        let detail = "";
+        try {
+          const j = JSON.parse(bodyText);
+          detail = j.message || j.hint || j.code || "";
+        } catch (_) {
+          detail = (bodyText || "").slice(0, 80);
+        }
+        return "HTTP " + res.status + (detail ? " (" + detail + ")" : "");
+      }
+
       async function fetchLeaderboardRows() {
         if (!USE_SUPABASE) {
-          return { rows: loadLeaderboard(), source: "local" };
+          return { rows: loadLeaderboard(), source: "local", error: "" };
         }
         try {
           const res = await fetch(
@@ -429,15 +440,22 @@
               }
             }
           );
-          if (!res.ok) throw new Error("HTTP " + res.status);
+          if (!res.ok) {
+            const body = await res.text().catch(function () { return ""; });
+            throw new Error(formatHttpError(res, body));
+          }
           const rows = await res.json();
           if (Array.isArray(rows)) {
             saveLeaderboard(rows);
-            return { rows: rows, source: "online" };
+            return { rows: rows, source: "online", error: "" };
           }
-          return { rows: loadLeaderboard(), source: "offline" };
-        } catch (_) {
-          return { rows: loadLeaderboard(), source: "offline" };
+          return { rows: loadLeaderboard(), source: "offline", error: "Risposta non valida" };
+        } catch (err) {
+          return {
+            rows: loadLeaderboard(),
+            source: "offline",
+            error: (err && err.message) ? err.message : "connessione non disponibile"
+          };
         }
       }
 
@@ -450,7 +468,7 @@
         });
         saveLeaderboard(local);
 
-        if (!USE_SUPABASE) return false;
+        if (!USE_SUPABASE) return { remote: false, error: "Supabase non configurato" };
         const res = await fetch(SUPABASE_URL + "/rest/v1/leaderboard", {
           method: "POST",
           headers: {
@@ -465,8 +483,11 @@
             wave: entry.wave
           })
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return true;
+        if (!res.ok) {
+          const body = await res.text().catch(function () { return ""; });
+          throw new Error(formatHttpError(res, body));
+        }
+        return { remote: true, error: "" };
       }
 
       async function renderLeaderboardInto(el, statusEl) {
@@ -475,7 +496,7 @@
         const list = result.rows;
         if (statusEl) {
           if (result.source === "online") statusEl.textContent = "🌐 Classifica globale (Supabase)";
-          else if (result.source === "offline") statusEl.textContent = "📴 Cache locale offline (connessione non disponibile)";
+          else if (result.source === "offline") statusEl.textContent = "📴 Cache locale offline · " + result.error;
           else statusEl.textContent = "💾 Classifica locale";
         }
         if (!list.length) {
@@ -1795,14 +1816,15 @@
         btn.disabled = true;
         msg.textContent = "Salvataggio...";
         try {
-          const remote = await submitScoreEntry({ name: name, score: state.score, wave: state.wave, date: Date.now() });
+          const res = await submitScoreEntry({ name: name, score: state.score, wave: state.wave, date: Date.now() });
           state.scoreSavedThisRun = true;
-          msg.textContent = remote
+          msg.textContent = res.remote
             ? "Salvato online come " + name + "!"
             : "Salvato in locale come " + name;
-        } catch (_) {
+        } catch (err) {
           state.scoreSavedThisRun = true;
-          msg.textContent = "Salvato in locale come " + name + " (connessione non riuscita)";
+          const detail = (err && err.message) ? err.message : "connessione non riuscita";
+          msg.textContent = "Salvato in locale come " + name + " (" + detail + ")";
         }
         await renderLeaderboardInto(document.getElementById("goLbList"), document.getElementById("goLbStatus"));
         playTone(880, 0.12, "triangle", 0.06);
