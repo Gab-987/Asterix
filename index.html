@@ -288,6 +288,7 @@
       <div class="rules-list">
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
         <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
+        <div><strong>🌈 Asteroide Prismatico (~2 ogni 5 min):</strong> esplode in 18 schegge che colpiscono gli altri asteroidi.</div>
         <div><strong>⚡ Combo x3:</strong> 3 fusioni di fila armano <em>PROSSIMO MODULO: 2X</em>.</div>
         <div><strong>⏱️ Buff Rift (ogni 10 ondate):</strong> barra rapida senza pausa, a tempo limitato.</div>
       </div>
@@ -340,6 +341,7 @@
         "Rift: Sciame Veloce",
         "Rift: Corazza Pesante"
       ];
+      const PRISM_COLORS = ["#ff2a85", "#ff9f1c", "#ffe66d", "#2ec4b6", "#38e8ff", "#b85cff"];
 
       const CHORDS = [
         [174.61, 220.00, 261.63, 329.63],
@@ -482,6 +484,8 @@
         wave: 1,
         waveTimer: 0,
         runElapsed: 0,
+        prismTimer: 55,
+        prismInterval: 150,
         spawnTimer: 0,
         spawnInterval: 5.0,
         spawnCount: 0,
@@ -501,6 +505,7 @@
         scoreSavedThisRun: false,
         enemies: [],
         projectiles: [],
+        shards: [],
         beams: [],
         particles: [],
         texts: [],
@@ -516,7 +521,6 @@
         musicTimer: 0,
         audioCtx: null,
         musicBus: null,
-        musicFilter: null,
         drag: null
       };
 
@@ -531,7 +535,7 @@
       function showToast(text) {
         toastEl.textContent = text;
         toastEl.classList.add("show");
-        state.toastTimer = 2.2;
+        state.toastTimer = 2.4;
       }
 
       function ensureAudio() {
@@ -540,28 +544,11 @@
           if (!AC) return null;
           if (!state.audioCtx) {
             const ac = new AC();
-            const filter = ac.createBiquadFilter();
-            filter.type = "lowpass";
-            filter.frequency.value = 1300;
-            filter.Q.value = 0.65;
-
-            const delay = ac.createDelay(0.6);
-            delay.delayTime.value = 0.22;
-            const fb = ac.createGain();
-            fb.gain.value = 0.05;
-            const wet = ac.createGain();
-            wet.gain.value = 0.07;
-
-            filter.connect(ac.destination);
-            filter.connect(delay);
-            delay.connect(fb);
-            delay.connect(delay);
-            delay.connect(wet);
-            wet.connect(ac.destination);
-
+            const gain = ac.createGain();
+            gain.gain.value = 0.85;
+            gain.connect(ac.destination);
             state.audioCtx = ac;
-            state.musicFilter = filter;
-            state.musicBus = filter;
+            state.musicBus = gain;
           }
           if (state.audioCtx.state === "suspended") state.audioCtx.resume();
           return state.audioCtx;
@@ -664,17 +651,11 @@
         const ac = state.audioCtx;
         if (!ac || ac.state !== "running" || !state.musicBus) return;
         try {
-          const t = state.tension;
           const step = state.musicStep;
           const bar = Math.floor(step / 8) % CHORDS.length;
           const idxInBar = step % 8;
           const chord = CHORDS[bar];
           const now = ac.currentTime;
-
-          if (state.musicFilter) {
-            state.musicFilter.frequency.setTargetAtTime(950 + t * 900, now, 0.25);
-            state.musicFilter.Q.setTargetAtTime(0.65, now, 0.25);
-          }
 
           if (idxInBar === 0) {
             const padNotes = [chord[0], chord[2]];
@@ -683,14 +664,14 @@
               const padGain = ac.createGain();
               pad.type = "sine";
               pad.frequency.setValueAtTime(padNotes[n], now);
-              const dur = 1.6;
+              const dur = 1.4;
               padGain.gain.setValueAtTime(0.0001, now);
-              padGain.gain.linearRampToValueAtTime(0.024, now + 0.22);
+              padGain.gain.linearRampToValueAtTime(0.02, now + 0.18);
               padGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
               pad.connect(padGain);
               padGain.connect(state.musicBus);
               pad.start(now);
-              pad.stop(now + dur + 0.05);
+              pad.stop(now + dur + 0.04);
             }
           }
 
@@ -700,9 +681,9 @@
           const leadGain = ac.createGain();
           lead.type = "triangle";
           lead.frequency.setValueAtTime(note, now);
-          const noteDur = 0.2;
+          const noteDur = 0.18;
           leadGain.gain.setValueAtTime(0.0001, now);
-          leadGain.gain.linearRampToValueAtTime(0.022, now + 0.02);
+          leadGain.gain.linearRampToValueAtTime(0.02, now + 0.02);
           leadGain.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
           lead.connect(leadGain);
           leadGain.connect(state.musicBus);
@@ -714,12 +695,12 @@
             const bassGain = ac.createGain();
             bass.type = "sine";
             bass.frequency.setValueAtTime(BASS_ROOTS[bar], now);
-            bassGain.gain.setValueAtTime(0.032, now);
-            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+            bassGain.gain.setValueAtTime(0.028, now);
+            bassGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
             bass.connect(bassGain);
             bassGain.connect(state.musicBus);
             bass.start(now);
-            bass.stop(now + 0.34);
+            bass.stop(now + 0.3);
           }
 
           state.musicStep++;
@@ -1016,8 +997,8 @@
       }
 
       function getAsteroidVisualTier() {
-        const byTime = Math.floor(state.runElapsed / 24);
-        const byWave = Math.floor((state.wave - 1) / 2);
+        const byTime = Math.floor(state.runElapsed / 28);
+        const byWave = Math.floor((state.wave - 1) / 3);
         return Math.min(5, Math.max(1, 1 + Math.floor((byTime + byWave) / 2)));
       }
 
@@ -1026,11 +1007,11 @@
         const isHeavy = state.modifierIdx === 3;
         const isFast = state.modifierIdx === 2;
         const visualTier = getAsteroidVisualTier();
-        const timeScale = 1 + Math.pow(state.runElapsed / 65, 1.18) * 0.9;
-        const waveScale = 1 + (state.wave - 1) * 0.24;
-        const hpBase = (34 + state.wave * 15) * 1.5 * timeScale * waveScale * (isHeavy ? 1.6 : 1);
+        const timeScale = 1 + Math.min(2.2, (state.runElapsed / 140) * 0.65);
+        const waveScale = 1 + (state.wave - 1) * 0.11;
+        const hpBase = (28 + state.wave * 11) * 1.2 * timeScale * waveScale * (isHeavy ? 1.35 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
-        const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.6;
+        const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.5;
         state.enemies.push({
           x: 28 + Math.random() * Math.max(20, w - 56),
           y: -14,
@@ -1039,11 +1020,66 @@
           hp: hpBase,
           maxHp: hpBase,
           visualTier: visualTier,
+          prismatic: false,
           hitFlash: 0,
-          speed: (22 + Math.min(34, state.wave * 1.5)) * (isFast ? 1.35 : 1),
+          speed: (20 + Math.min(30, state.wave * 1.3)) * (isFast ? 1.28 : 1),
           sides: sides,
           rot: Math.random() * Math.PI * 2
         });
+      }
+
+      function spawnPrismaticAsteroid() {
+        const w = Math.max(80, canvas.width);
+        const hpBase = (58 + state.wave * 18) * 1.3;
+        const radius = 29;
+        state.enemies.push({
+          x: 38 + Math.random() * Math.max(20, w - 76),
+          y: -18,
+          r: radius,
+          baseR: radius,
+          hp: hpBase,
+          maxHp: hpBase,
+          visualTier: 5,
+          prismatic: true,
+          hitFlash: 0,
+          speed: 17,
+          sides: 8,
+          rot: Math.random() * Math.PI * 2
+        });
+        showToast("🌈 Asteroide Prismatico in arrivo!");
+        playTone(660, 0.18, "triangle", 0.06);
+      }
+
+      function explodePrismatic(e) {
+        const count = 18;
+        const shardDmg = Math.max(18, 22 + state.wave * 6);
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+          const spd = 190 + Math.random() * 145;
+          const color = PRISM_COLORS[i % PRISM_COLORS.length];
+          state.shards.push({
+            x: e.x,
+            y: e.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            dmg: shardDmg,
+            life: 1.45,
+            color: color,
+            rot: ang,
+            hitIds: new Set()
+          });
+        }
+        for (let k = 0; k < 24; k++) {
+          state.particles.push({
+            x: e.x + (Math.random() - 0.5) * 20,
+            y: e.y + (Math.random() - 0.5) * 20,
+            life: 0.65,
+            color: PRISM_COLORS[k % PRISM_COLORS.length]
+          });
+        }
+        state.shake = Math.max(state.shake, 11);
+        playTriumphFanfare();
+        showToast("💥 Esplosione prismatica! Schegge in volo");
       }
 
       function fireModules(dt) {
@@ -1150,7 +1186,7 @@
           if (state.comboTimer <= 0) state.combo = 0;
         }
 
-        const beatInterval = 0.42 - state.tension * 0.22;
+        const beatInterval = 0.42 - state.tension * 0.18;
         state.musicTimer += dt;
         if (state.musicTimer >= beatInterval) {
           state.musicTimer = 0;
@@ -1171,6 +1207,12 @@
         state.spawnTimer += dt;
         if (state.spawnTimer >= effSpawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
 
+        state.prismTimer -= dt;
+        if (state.prismTimer <= 0) {
+          state.prismTimer = state.prismInterval;
+          spawnPrismaticAsteroid();
+        }
+
         state.waveTimer += dt;
         if (state.waveTimer >= 12) {
           state.waveTimer = 0;
@@ -1184,7 +1226,7 @@
             playTriumphFanfare();
           }
         }
-        if (Math.random() < dt * (0.62 + state.wave * 0.075)) spawnEnemy();
+        if (Math.random() < dt * (0.58 + state.wave * 0.065)) spawnEnemy();
         fireModules(dt);
 
         for (let i = 0; i < state.projectiles.length; i++) {
@@ -1207,14 +1249,38 @@
         }
         state.projectiles = state.projectiles.filter(function (p) { return p.bounces > 0 && p.y < canvas.height + 20; });
 
+        for (let i = 0; i < state.shards.length; i++) {
+          const sh = state.shards[i];
+          sh.x += sh.vx * dt;
+          sh.y += sh.vy * dt;
+          sh.life -= dt;
+          if (sh.x < 6 || sh.x > canvas.width - 6) sh.vx *= -1;
+          if (sh.y < 6) sh.vy *= -1;
+          for (let j = 0; j < state.enemies.length; j++) {
+            const e = state.enemies[j];
+            if (e.prismatic || e.y < -4) continue;
+            const key = e.x.toFixed(0) + "_" + j;
+            if (sh.hitIds.has(key)) continue;
+            if (Math.hypot(e.x - sh.x, e.y - sh.y) < e.r + 8) {
+              e.hp -= sh.dmg;
+              e.hitFlash = 1;
+              sh.hitIds.add(key);
+              sh.life = Math.min(sh.life, 0.14);
+              spawnText(e.x, Math.max(22, e.y - e.r - 12), "SHARD " + Math.round(sh.dmg), sh.color);
+              break;
+            }
+          }
+        }
+        state.shards = state.shards.filter(function (sh) { return sh.life > 0 && sh.y < canvas.height + 16; });
+
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
           e.y += e.speed * dt;
-          e.rot += dt * (e.sides === 6 ? 0.7 : 1.3);
+          e.rot += dt * (e.prismatic ? 2.2 : (e.sides === 6 ? 0.7 : 1.3));
           e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 7);
           if (e.y >= canvas.height - 16) {
             if (state.buffShield <= 0) {
-              state.hp -= Math.max(4, e.sides * 1.5);
+              state.hp -= e.prismatic ? 12 : Math.max(3.5, e.sides * 1.2);
               state.shake = 8;
             }
             e.hp = 0;
@@ -1224,8 +1290,14 @@
         state.enemies = state.enemies.filter(function (e) {
           if (e.hp <= 0) {
             if (e.y < canvas.height - 16) {
-              state.score += 10 * state.wave;
-              state.energy += 2;
+              if (e.prismatic) {
+                explodePrismatic(e);
+                state.score += 120 * state.wave;
+                state.energy += 18;
+              } else {
+                state.score += 10 * state.wave;
+                state.energy += 2;
+              }
               state.kills += 1;
               if (state.kills >= state.nextGiftKills) {
                 state.nextGiftKills += 25;
@@ -1366,6 +1438,62 @@
         const baseR = e.baseR || e.r;
         const visualR = baseR * (0.58 + 0.42 * hpRatio);
         e.r = visualR;
+
+        if (e.prismatic) {
+          const hueShift = (state.time * 160) % 360;
+          ctx.save();
+          ctx.translate(e.x, e.y);
+
+          ctx.save();
+          ctx.rotate(-(e.rot || 0) * 0.6);
+          ctx.strokeStyle = "hsl(" + hueShift + ", 100%, 65%)";
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR + 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.rotate(e.rot || 0);
+          ctx.shadowColor = "hsl(" + ((hueShift + 90) % 360) + ", 100%, 60%)";
+          ctx.shadowBlur = 22;
+
+          for (let s = 0; s < 8; s++) {
+            const a0 = (s / 8) * Math.PI * 2;
+            const a1 = ((s + 1) / 8) * Math.PI * 2;
+            ctx.fillStyle = PRISM_COLORS[(s + Math.floor(state.time * 8)) % PRISM_COLORS.length];
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a0) * visualR, Math.sin(a0) * visualR);
+            ctx.lineTo(Math.cos(a1) * visualR, Math.sin(a1) * visualR);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let s = 0; s < 8; s++) {
+            const ang = (s / 8) * Math.PI * 2;
+            const px = Math.cos(ang) * visualR;
+            const py = Math.sin(ang) * visualR;
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          const barW = visualR * 2.1, barH = 5;
+          ctx.fillStyle = "rgba(6, 10, 18, 0.9)"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 12, barW, barH);
+          ctx.fillStyle = "hsl(" + hueShift + ", 100%, 62%)"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 12, barW * hpRatio, barH);
+          return;
+        }
+
         const vt = e.visualTier || 1;
         const pal = getAsteroidPalette(e);
         const spikes = e.sides + (vt >= 3 ? 2 : 0);
@@ -1458,6 +1586,23 @@
           const p = state.projectiles[i];
           ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        for (let i = 0; i < state.shards.length; i++) {
+          const sh = state.shards[i];
+          ctx.save();
+          ctx.translate(sh.x, sh.y);
+          ctx.rotate(sh.rot);
+          ctx.shadowColor = sh.color;
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = sh.color;
+          ctx.beginPath();
+          ctx.moveTo(9, 0);
+          ctx.lineTo(-6, -4.5);
+          ctx.lineTo(-3, 0);
+          ctx.lineTo(-6, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
         }
         for (let i = 0; i < state.enemies.length; i++) {
           drawAsteroid(state.enemies[i]);
@@ -1588,13 +1733,13 @@
         state.grid = Array(25).fill(null);
         state.reserve = [null, null, null];
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
-        state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
+        state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.prismTimer = 55; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
         state.fireRateMult = 1; state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
         state.modifierIdx = 0; state.tension = 0;
         state.combo = 0; state.comboTimer = 0; state.toastTimer = 0;
         state.scoreSavedThisRun = false;
-        state.enemies = []; state.projectiles = []; state.beams = []; state.particles = []; state.texts = [];
+        state.enemies = []; state.projectiles = []; state.shards = []; state.beams = []; state.particles = []; state.texts = [];
         state.gameOver = false; state.gameOverPlayed = false;
         toastEl.classList.remove("show");
         buffPickerEl.classList.remove("show");
