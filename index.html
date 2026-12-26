@@ -481,6 +481,7 @@
         best: loadBest(),
         wave: 1,
         waveTimer: 0,
+        runElapsed: 0,
         spawnTimer: 0,
         spawnInterval: 5.0,
         spawnCount: 0,
@@ -554,7 +555,7 @@
             filter.connect(ac.destination);
             filter.connect(delay);
             delay.connect(fb);
-            fb.connect(delay);
+            delay.connect(delay);
             delay.connect(wet);
             wet.connect(ac.destination);
 
@@ -1032,13 +1033,24 @@
         return { x: x, y: y };
       }
 
+      function getAsteroidVisualTier() {
+        // Cresce sia con le ondate sia con il tempo trascorso nella partita
+        const byTime = Math.floor(state.runElapsed / 24);
+        const byWave = Math.floor((state.wave - 1) / 2);
+        return Math.min(5, Math.max(1, 1 + Math.floor((byTime + byWave) / 2)));
+      }
+
       function spawnEnemy() {
         const w = Math.max(80, canvas.width);
         const isHeavy = state.modifierIdx === 3;
         const isFast = state.modifierIdx === 2;
-        const hpBase = (28 + state.wave * 14) * (isHeavy ? 1.55 : 1);
+        const visualTier = getAsteroidVisualTier();
+        const timeScale = 1 + Math.pow(state.runElapsed / 65, 1.18) * 0.9;
+        const waveScale = 1 + (state.wave - 1) * 0.24;
+        // 1.5x più resistenti all'inizio, poi scalano sempre più forte
+        const hpBase = (34 + state.wave * 15) * 1.5 * timeScale * waveScale * (isHeavy ? 1.6 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
-        const radius = sides === 6 ? 24 : 18;
+        const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.6;
         state.enemies.push({
           x: 28 + Math.random() * Math.max(20, w - 56),
           y: -14,
@@ -1046,8 +1058,9 @@
           baseR: radius,
           hp: hpBase,
           maxHp: hpBase,
+          visualTier: visualTier,
           hitFlash: 0,
-          speed: (22 + Math.min(34, state.wave * 1.6)) * (isFast ? 1.35 : 1),
+          speed: (22 + Math.min(34, state.wave * 1.5)) * (isFast ? 1.35 : 1),
           sides: sides,
           rot: Math.random() * Math.PI * 2
         });
@@ -1135,6 +1148,7 @@
       function updateArena(dt) {
         if (state.gameOver || !canvas) return;
         state.time += dt;
+        state.runElapsed += dt;
         computeTension();
 
         state.buffFire = Math.max(0, state.buffFire - dt);
@@ -1353,6 +1367,95 @@
         }
       }
 
+      function getAsteroidPalette(e) {
+        const vt = e.visualTier || 1;
+        if (e.sides === 6) {
+          if (vt >= 4) return { fill: "#9f1239", stroke: "#fde047", glow: "#fb7185", core: "#fef08a" };
+          if (vt >= 2) return { fill: "#be123c", stroke: "#fda4af", glow: "#f43f5e", core: "#fecdd3" };
+          return { fill: "#e11d48", stroke: "#ffe4e6", glow: "#f43f5e", core: "#fda4af" };
+        }
+        if (vt >= 5) return { fill: "#7c2d12", stroke: "#fde047", glow: "#f59e0b", core: "#fef08a" };
+        if (vt >= 4) return { fill: "#6d28d9", stroke: "#f0abfc", glow: "#c084fc", core: "#fae8ff" };
+        if (vt >= 3) return { fill: "#1d4ed8", stroke: "#67e8f9", glow: "#38e8ff", core: "#cffafe" };
+        if (vt >= 2) return { fill: "#4338ca", stroke: "#a5b4fc", glow: "#818cf8", core: "#e0e7ff" };
+        return { fill: "#6366f1", stroke: "#f8fafc", glow: "#6366f1", core: "#c7d2fe" };
+      }
+
+      function drawAsteroid(e) {
+        const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+        const baseR = e.baseR || e.r;
+        const visualR = baseR * (0.58 + 0.42 * hpRatio);
+        e.r = visualR;
+        const vt = e.visualTier || 1;
+        const pal = getAsteroidPalette(e);
+        const spikes = e.sides + (vt >= 3 ? 2 : 0);
+
+        ctx.save();
+        ctx.translate(e.x, e.y);
+
+        // Anello orbitale sui gradi 3+
+        if (vt >= 3) {
+          ctx.save();
+          ctx.rotate(-(e.rot || 0) * 0.7);
+          ctx.strokeStyle = pal.stroke;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = vt >= 5 ? 2 : 1.2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR + 5.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.rotate(e.rot || 0);
+        ctx.shadowColor = pal.glow;
+        ctx.shadowBlur = 12 + vt * 4;
+        ctx.fillStyle = (e.hitFlash || 0) > 0.25 ? "#fff7ed" : pal.fill;
+        ctx.strokeStyle = pal.stroke;
+        ctx.lineWidth = 1.8 + vt * 0.35;
+
+        // Sagoma sfaccettata che diventa più frastagliata/elaborata col tempo
+        ctx.beginPath();
+        for (let s = 0; s < spikes; s++) {
+          const ang = (s / spikes) * Math.PI * 2 - Math.PI / 2;
+          const dent = (vt >= 2 && s % 2 === 1) ? 0.78 : 1.0;
+          const px = Math.cos(ang) * visualR * dent;
+          const py = Math.sin(ang) * visualR * dent;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Nucleo energetico interno sui gradi 2+
+        if (vt >= 2) {
+          const pulse = 0.8 + 0.2 * Math.sin(state.time * 6 + e.x);
+          ctx.fillStyle = pal.core;
+          ctx.globalAlpha = 0.75;
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR * 0.32 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Cristalli / punte esterne sui gradi 4+
+        if (vt >= 4) {
+          ctx.fillStyle = pal.stroke;
+          for (let k = 0; k < 3; k++) {
+            const a = (k / 3) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * (visualR + 2), Math.sin(a) * (visualR + 2), 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+
+        const barW = visualR * 1.9, barH = 4.5;
+        ctx.fillStyle = "rgba(6, 10, 18, 0.88)"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 10, barW, barH);
+        ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 10, barW * hpRatio, barH);
+      }
+
       function drawArena() {
         if (!ctx) return;
         ctx.save();
@@ -1381,28 +1484,7 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         }
         for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i];
-          const fill = e.sides === 6 ? "#f43f5e" : "#6366f1";
-          const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-          const baseR = e.baseR || e.r;
-          const visualR = baseR * (0.58 + 0.42 * hpRatio);
-          e.r = visualR;
-
-          ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0);
-          ctx.shadowColor = fill; ctx.shadowBlur = 14;
-          ctx.fillStyle = (e.hitFlash || 0) > 0.25 ? "#fff7ed" : fill;
-          ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let s = 0; s < e.sides; s++) {
-            const ang = (s / e.sides) * Math.PI * 2 - Math.PI / 2;
-            const px = Math.cos(ang) * visualR, py = Math.sin(ang) * visualR;
-            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-
-          const barW = visualR * 1.9, barH = 4.5;
-          ctx.fillStyle = "rgba(6, 10, 18, 0.88)"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 10, barW, barH);
-          ctx.fillStyle = hpRatio > 0.45 ? "#22e584" : "#ffb020"; ctx.fillRect(e.x - barW / 2, e.y - visualR - 10, barW * hpRatio, barH);
+          drawAsteroid(state.enemies[i]);
         }
 
         drawCannons();
@@ -1530,7 +1612,7 @@
         state.grid = Array(25).fill(null);
         state.reserve = [null, null, null];
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
-        state.wave = 1; state.waveTimer = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
+        state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
         state.fireRateMult = 1; state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
         state.modifierIdx = 0; state.tension = 0;
