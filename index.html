@@ -29,25 +29,25 @@
       overflow: hidden; touch-action: none;
     }
     .app {
-      width: 100%; max-width: 540px; height: 100dvh; margin: 0 auto;
+      width: 100%; max-width: 540px; height: 100dvh; min-height: 0; margin: 0 auto;
       display: flex; flex-direction: column;
       padding: calc(env(safe-area-inset-top) + 4px) 7px calc(env(safe-area-inset-bottom) + 4px);
       gap: 4px;
     }
     .hud {
       display: grid; grid-template-columns: repeat(5, 1fr) auto auto auto auto; gap: 4px; align-items: center;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 5px 8px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 4px 7px;
       flex-shrink: 0; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
-    .stat span { display: block; font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .stat strong { font-size: 12.5px; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(56, 232, 255, 0.25); }
+    .stat span { display: block; font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat strong { font-size: 12px; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(56, 232, 255, 0.25); }
     .icon-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; padding: 4px 7px; font-size: 13px; cursor: pointer;
+      border-radius: 9px; padding: 4px 6px; font-size: 12.5px; cursor: pointer;
     }
     .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
-      position: relative; flex: 3.6 1 0; min-height: 360px;
+      position: relative; flex: 2.2 1 0; min-height: 195px;
       background: #040710; border: 1px solid rgba(56, 232, 255, 0.35);
       border-radius: 15px; overflow: hidden;
       box-shadow: inset 0 0 40px rgba(14, 165, 233, 0.12), 0 8px 28px rgba(0, 0, 0, 0.5);
@@ -108,10 +108,10 @@
     }
     .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .spawn-bar-wrap {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 4px 9px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px 9px;
       display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
     }
-    .spawn-top { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--muted); }
+    .spawn-top { display: flex; justify-content: space-between; gap: 6px; font-size: 9.5px; color: var(--muted); }
     .spawn-top .due { color: #fde047; font-weight: 800; }
     .progress { height: 4px; background: #070d1a; border-radius: 999px; overflow: hidden; }
     .progress > div {
@@ -121,7 +121,8 @@
     }
     .board-card {
       position: relative; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 4px; flex-shrink: 0; max-width: 312px; width: 100%; align-self: center;
+      border-radius: 12px; padding: 4px; flex: 0 0 auto;
+      width: min(320px, 43dvh); align-self: center;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .synergy-svg {
@@ -132,7 +133,7 @@
       position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; z-index: 1;
     }
     .cell {
-      aspect-ratio: 1 / 1; min-height: 29px;
+      aspect-ratio: 1 / 1; min-height: 0;
       background: linear-gradient(180deg, rgba(16, 27, 49, 0.9), rgba(8, 14, 26, 0.95));
       border: 1px solid rgba(147, 174, 208, 0.22);
       border-radius: 7px; display: flex; align-items: center; justify-content: center;
@@ -160,33 +161,33 @@
       background: var(--amber); color: #08101c; font-size: 8px; font-weight: 900;
       padding: 1px 3px; border-radius: 5px; box-shadow: 0 0 8px rgba(255, 176, 32, 0.8);
     }
-    .mod-icon { font-size: 18px; line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
+    .mod-icon { font-size: clamp(14px, 3.6vw, 18px); line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
     .mod-tier {
       position: absolute; bottom: 1px; right: 2px;
-      font-size: 11px; font-weight: 900; line-height: 1.05; letter-spacing: 0.02em;
+      font-size: clamp(9.5px, 2.3vw, 11px); font-weight: 900; line-height: 1.05; letter-spacing: 0.02em;
       color: #ffffff;
       background: rgba(5, 8, 17, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 2px 4px; border-radius: 5px;
+      padding: 1.5px 3.5px; border-radius: 5px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
     .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 4px; flex-shrink: 0; }
     .reserve-slot {
       background: var(--panel); border: 1px dashed rgba(147,174,208,0.34);
-      border-radius: 9px; min-height: 38px; display: flex; align-items: center; justify-content: center; padding: 2px;
+      border-radius: 9px; min-height: 34px; display: flex; align-items: center; justify-content: center; padding: 2px;
     }
-    .reserve-slot .mod-icon { font-size: 17px; }
-    .reserve-slot .mod-tier { font-size: 10px; padding: 1.5px 4px; }
+    .reserve-slot .mod-icon { font-size: 16px; }
+    .reserve-slot .mod-tier { font-size: 9.5px; padding: 1px 3.5px; }
     .trash {
       background: rgba(255,77,109,0.14); border: 1px solid rgba(255,77,109,0.5);
       border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-size: 9.5px; color: #ffadc0; gap: 1px;
+      font-size: 9px; color: #ffadc0; gap: 1px;
     }
     .trash.active { background: rgba(255,77,109,0.36); box-shadow: 0 0 14px rgba(255, 77, 109, 0.45); }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 7px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      border-radius: 10px; padding: 6px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .btn.primary {
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
