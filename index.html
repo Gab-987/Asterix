@@ -476,7 +476,7 @@
     <div class="modal">
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
-        <div><strong>🎯 Bocche di fuoco (cap dinamico):</strong> partono da 6 e scendono di 1 per ogni modulo in PARK (5/5, 4/4, 3/3, min 1/1).</div>
+        <div><strong>🎯 Bocche di fuoco (cap dinamico):</strong> partono da 6 e scendono di 1 per ogni modulo in PARK (5/6, 4/6, 3/6, min 1/6, numero in rosso se sequestrati).</div>
         <div><strong>⏹️ Griglia 7x4 piena:</strong> il timer dei 5s si ferma e la barra resta piena; non entrano nuove carte in PARK.</div>
         <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un cannone va in PARK e la griglia viene compattata senza buchi centrali; rientra solo su azione manuale.</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
@@ -558,7 +558,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (6/6 → 5/5 → 4/4) senza buchi centrali.",
+        reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (5/6, 4/6, 3/6) senza buchi centrali.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Il tetto dei cannoni attivi si adatta ai moduli in PARK; gli altri restano per merge e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -1201,7 +1201,7 @@
             state.grid[gIdx] = null;
             compactGridEnd();
             const cap = getEffectiveCannonCap();
-            showToast("⛔ Cannone T" + mod.tier + " in PARK · Cannoni " + cap + "/" + cap);
+            showToast("⛔ Cannone T" + mod.tier + " in PARK · Cannoni " + cap + "/" + MAX_ACTIVE_CANNONS);
           }
           state.seizeAnimating = false;
           renderBoard();
@@ -2511,7 +2511,14 @@
         const gridFull = gridCount >= GRID_SIZE;
         const cap = getEffectiveCannonCap();
         const activeCount = Math.min(cap, gridCount);
-        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + cap + " (" + gridCount + "/28 griglia)";
+        const isSeized = cap < MAX_ACTIVE_CANNONS;
+
+        document.getElementById("cannonsBadge").innerHTML =
+          "Cannoni: " +
+          (isSeized
+            ? '<span style="color:#ff4d6d">' + activeCount + "</span>"
+            : activeCount) +
+          "/" + MAX_ACTIVE_CANNONS;
 
         const comboEl = document.getElementById("comboBadge");
         comboEl.classList.toggle("show", state.combo >= 2);
