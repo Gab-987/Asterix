@@ -268,9 +268,9 @@
     .reserve-slot.has-module::before { opacity: 0.32; }
     .reserve-slot.ready-pair { border-color: rgba(255, 176, 32, 0.8); box-shadow: 0 0 10px rgba(255, 176, 32, 0.25); }
     .reserve-slot .module {
-      opacity: 0.88;
-      filter: saturate(0.84) contrast(0.98);
-      box-shadow: inset 0 0 0 1px rgba(147, 174, 208, 0.25);
+      opacity: 0.9;
+      filter: saturate(0.88) contrast(1.02);
+      box-shadow: inset 0 0 0 1px rgba(255, 77, 109, 0.45);
     }
     .reserve-slot .module.rare {
       animation: none;
@@ -315,17 +315,17 @@
     .drag-ghost .mod-tier { font-size: 12px; padding: 2px 5px; }
     .fly-card {
       position: fixed; pointer-events: none; z-index: 950;
-      border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      border: 1.5px solid rgba(255,255,255,0.65);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease, box-shadow 0.34s ease;
+      border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 1.5px solid rgba(255,255,255,0.75);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, box-shadow 0.42s ease;
       transform-origin: center center;
     }
     .fly-card.down {
-      box-shadow: 0 0 22px rgba(255, 77, 109, 0.85);
+      box-shadow: 0 0 24px rgba(255, 77, 109, 0.9);
       border-color: var(--danger);
     }
     .fly-card.up {
-      box-shadow: 0 0 24px rgba(34, 229, 132, 0.9);
+      box-shadow: 0 0 24px rgba(34, 229, 132, 0.92);
       border-color: var(--green);
     }
     .fly-card[data-type="laser"] { background: linear-gradient(145deg, #22d3ee, #1d4ed8); }
@@ -469,7 +469,7 @@
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
         <div><strong>🔗 Linee in griglia:</strong> collegano solo moduli adiacenti fondibili (stesso tipo e tier); la sinergia di tipo resta attiva comunque.</div>
-        <div><strong>📦 PARK pieno (3/3):</strong> avviso di 3s con lampeggio; se non liberi spazio, i moduli più forti scendono in PARK spegnendo i cannoni top. Liberando PARK risalgono!</div>
+        <div><strong>📦 PARK pieno (3/3):</strong> avviso di 3s; se ci sono cannoni attivi più forti, scendono fisicamente dal posto di tiro in PARK. Liberando PARK risalgono!</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
@@ -548,7 +548,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "Se PARK resta pieno (3/3), parte un conto alla rovescia di 3s che sequestra i moduli top.",
+        reserve: "Se PARK resta pieno (3/3), parte un conto alla rovescia di 3s che sequestra i cannoni top.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -1004,10 +1004,20 @@
         } catch (_) {}
       }
 
-      function animateFlyCard(mod, fromEl, toEl, direction) {
-        if (!fromEl || !toEl) return;
-        const fr = fromEl.getBoundingClientRect();
-        const tr = toEl.getBoundingClientRect();
+      function getCannonScreenRect(slotIdx, total) {
+        const rect = canvas.getBoundingClientRect();
+        const pos = getCannonPos(slotIdx, Math.max(1, total));
+        const scaleX = rect.width / Math.max(1, canvas.width);
+        const scaleY = rect.height / Math.max(1, canvas.height);
+        const cx = rect.left + pos.x * scaleX;
+        const cy = rect.top + pos.y * scaleY;
+        const w = 44;
+        const h = 44;
+        return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
+      }
+
+      function animateFlyRect(mod, fr, tr, direction) {
+        if (!fr || !tr) return;
         const fly = document.createElement("div");
         fly.className = "fly-card " + direction;
         fly.dataset.type = mod.type;
@@ -1024,27 +1034,18 @@
         const scaleY = tr.height / Math.max(1, fr.height);
 
         requestAnimationFrame(function () {
-          fly.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + (scaleX * 1.12) + ", " + (scaleY * 1.12) + ")";
-          fly.style.opacity = "0.92";
+          fly.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + (scaleX * 1.08) + ", " + (scaleY * 1.08) + ")";
+          fly.style.opacity = "0.95";
         });
 
         setTimeout(function () {
           fly.remove();
-        }, 380);
+        }, 440);
       }
 
-      function getTopGridIndices(count) {
-        const entries = [];
-        for (let i = 0; i < GRID_SIZE; i++) {
-          if (state.grid[i]) entries.push({ idx: i, mod: state.grid[i] });
-        }
-        entries.sort(function (a, b) {
-          if (b.mod.tier !== a.mod.tier) return b.mod.tier - a.mod.tier;
-          const rDiff = (b.mod.rare ? 1 : 0) - (a.mod.rare ? 1 : 0);
-          if (rDiff !== 0) return rDiff;
-          return a.idx - b.idx;
-        });
-        return entries.slice(0, count).map(function (e) { return e.idx; });
+      function getTopActiveCannonEntries(count) {
+        const cannons = getActiveCannons();
+        return cannons.slice(0, count);
       }
 
       function getReserveMinScore() {
@@ -1062,14 +1063,12 @@
         if (state.seizeAnimating || state.gameOver) return false;
         const full = state.reserve.every(Boolean);
         if (!full) return false;
+        const cannons = getActiveCannons();
+        if (!cannons.length) return false;
         const minRes = getReserveMinScore();
-        for (let i = 0; i < GRID_SIZE; i++) {
-          const m = state.grid[i];
-          if (!m) continue;
-          const s = m.tier * 10 + (m.rare ? 5 : 0);
-          if (s > minRes) return true;
-        }
-        return false;
+        const topCannon = cannons[0].mod;
+        const topScore = topCannon.tier * 10 + (topCannon.rare ? 5 : 0);
+        return topScore > minRes;
       }
 
       function cancelSeizeWarning() {
@@ -1080,8 +1079,9 @@
 
       function triggerParkSeizure() {
         if (state.seizeAnimating || state.gameOver) return;
-        const topIndices = getTopGridIndices(3);
-        if (!topIndices.length) {
+        const cannons = getActiveCannons();
+        const topCannons = cannons.slice(0, 3);
+        if (!topCannons.length) {
           cancelSeizeWarning();
           return;
         }
@@ -1090,22 +1090,26 @@
         cancelSeizeWarning();
         clearDrag();
         playSeizeDownSound();
-        showToast("⛔ PARK PIENO! Moduli top sequestrati");
+        showToast("⛔ PARK PIENO! Cannoni top sequestrati");
 
-        const cells = gridEl.querySelectorAll(".cell");
         const slots = document.querySelectorAll(".reserve-slot");
         const captured = [];
 
-        for (let k = 0; k < topIndices.length; k++) {
-          const gIdx = topIndices[k];
-          const mod = state.grid[gIdx];
+        for (let k = 0; k < topCannons.length; k++) {
+          const entry = topCannons[k];
+          const mod = entry.mod;
           const prevRes = state.reserve[k];
           if (!mod || !prevRes) continue;
-          captured.push({ gIdx: gIdx, rIdx: k, mod: mod, prevRes: prevRes });
-          animateFlyCard(mod, cells[gIdx], slots[k], "down");
+          const cannonSlotIdx = cannons.findIndex(function (c) { return c.idx === entry.idx; });
+          const fr = getCannonScreenRect(cannonSlotIdx >= 0 ? cannonSlotIdx : k, cannons.length);
+          const tr = slots[k].getBoundingClientRect();
+          captured.push({ gIdx: entry.idx, rIdx: k, mod: mod, prevRes: prevRes, fr: fr, tr: tr });
         }
 
-        renderBoard();
+        for (let k = 0; k < captured.length; k++) {
+          const item = captured[k];
+          animateFlyRect(item.mod, item.fr, item.tr, "down");
+        }
 
         setTimeout(function () {
           for (let k = 0; k < captured.length; k++) {
@@ -1122,7 +1126,7 @@
           state.seizeAnimating = false;
           renderBoard();
           renderHud();
-        }, 350);
+        }, 420);
       }
 
       function recallSeizedModulesIfSpace() {
@@ -1133,7 +1137,6 @@
         const freeReserveCount = state.reserve.filter(function (x) { return x === null; }).length;
         if (freeReserveCount === 0) return;
 
-        const cells = gridEl.querySelectorAll(".cell");
         const slots = document.querySelectorAll(".reserve-slot");
         const recalls = [];
 
@@ -1160,11 +1163,16 @@
 
         state.seizeAnimating = true;
         playRecallUpSound();
-        showToast("⬆️ Spazio libero! Cannoni top tornano in griglia");
+        showToast("⬆️ Spazio libero! Cannoni tornano a sparare");
+
+        const currentCannons = getActiveCannons();
+        const totalAfter = Math.min(MAX_ACTIVE_CANNONS, currentCannons.length + recalls.length);
 
         for (let i = 0; i < recalls.length; i++) {
           const item = recalls[i];
-          animateFlyCard(item.mod, slots[item.rIdx], cells[item.gIdx], "up");
+          const fr = slots[item.rIdx].getBoundingClientRect();
+          const tr = getCannonScreenRect(Math.min(i, totalAfter - 1), totalAfter);
+          animateFlyRect(item.mod, fr, tr, "up");
         }
 
         setTimeout(function () {
@@ -1179,7 +1187,7 @@
           state.seizeAnimating = false;
           renderBoard();
           renderHud();
-        }, 350);
+        }, 420);
       }
 
       function computeTension() {
@@ -1431,12 +1439,12 @@
       function renderBoard(flashIdx, flashSource) {
         const allPool = state.grid.filter(Boolean).concat(state.reserve.filter(Boolean));
         const warnActive = state.seizeWarnTimer > 0 && !state.seizeAnimating;
-        const warnTopIndices = warnActive ? getTopGridIndices(3) : [];
+        const warnCannonIndices = warnActive ? getTopActiveCannonEntries(3).map(function (e) { return e.idx; }) : [];
 
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
           cell.innerHTML = "";
           cell.classList.remove("drop-ok", "drop-merge", "match-hint", "seize-warn");
-          if (warnTopIndices.indexOf(i) !== -1) cell.classList.add("seize-warn");
+          if (warnCannonIndices.indexOf(i) !== -1) cell.classList.add("seize-warn");
           if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
           if (flashSource === "grid" && flashIdx === i) {
             cell.classList.remove("merge-flash");
@@ -1871,7 +1879,7 @@
             state.seizeWarnTimer = SEIZE_WARN_DURATION;
             state.seizeWarnTick = 3;
             playTone(540, 0.1, "triangle", 0.05);
-            showToast("⚠️ PARK pieno! Sequestro tra 3.0s");
+            showToast("⚠️ PARK pieno! Sequestro cannoni tra 3.0s");
             renderBoard();
           } else {
             state.seizeWarnTimer -= dt;
@@ -2142,11 +2150,15 @@
 
       function drawCannons() {
         const cannons = getActiveCannons();
+        const warnActive = state.seizeWarnTimer > 0 && !state.seizeAnimating;
+        const warnSet = new Set(warnActive ? getTopActiveCannonEntries(3).map(function (e) { return e.idx; }) : []);
+
         for (let c = 0; c < cannons.length; c++) {
           const item = cannons[c];
           const mod = item.mod;
           const pos = getCannonPos(c, cannons.length);
-          const color = TYPES[mod.type].color;
+          const isWarn = warnSet.has(item.idx);
+          const color = isWarn ? "#ff4d6d" : TYPES[mod.type].color;
           const tier = mod.tier;
           const scale = 1 + (tier - 1) * 0.11;
           const recoilPx = (mod.recoil || 0) * 6;
@@ -2155,7 +2167,7 @@
           ctx.save();
           ctx.translate(pos.x, pos.y);
           ctx.shadowColor = color;
-          ctx.shadowBlur = 10 + tier * 2;
+          ctx.shadowBlur = isWarn ? 18 + Math.sin(state.time * 24) * 8 : 10 + tier * 2;
 
           const baseR = 10 * Math.min(1.65, scale);
           ctx.fillStyle = "#0e1a30";
@@ -2196,13 +2208,13 @@
           const boxX = pos.x - boxW / 2;
           const boxY = labelY - boxH / 2;
           ctx.fillStyle = "rgba(4, 7, 16, 0.92)";
-          ctx.strokeStyle = mod.overclock ? "#ffb020" : "rgba(243, 248, 255, 0.55)";
+          ctx.strokeStyle = isWarn ? "#ff4d6d" : (mod.overclock ? "#ffb020" : "rgba(243, 248, 255, 0.55)");
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.roundRect(boxX, boxY, boxW, boxH, 5);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = mod.overclock ? "#fde047" : "#ffffff";
+          ctx.fillStyle = isWarn ? "#ffe4e6" : (mod.overclock ? "#fde047" : "#ffffff");
           ctx.fillText(label, pos.x, labelY + 0.5);
           ctx.restore();
         }
