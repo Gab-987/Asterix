@@ -1864,9 +1864,15 @@
       });
 
       document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.energy < 10 || state.gameOver) return;
+        if (state.gameOver) return;
+        if (state.energy < 10) {
+          showToast("⚡ Energia insufficiente (servono 10)");
+          playTone(210, 0.09, "sawtooth", 0.04);
+          return;
+        }
         state.energy -= 10;
         addModuleSafe(createModule(1));
+        showToast("-10 ⚡ · Nuovo modulo");
         playTone(520, 0.08, "sine", 0.06);
         renderHud();
       });
@@ -1874,10 +1880,15 @@
       document.getElementById("btnSurge").addEventListener("click", function () {
         if (state.gameOver) return;
         const freeStall = !hasAnyMerge();
-        if (!freeStall && state.energy < 12) return;
+        if (!freeStall && state.energy < 12) {
+          showToast("⚡ Energia insufficiente (servono 12)");
+          playTone(210, 0.09, "sawtooth", 0.04);
+          return;
+        }
         if (!freeStall) state.energy -= 12;
         addModuleSafe(createModule(freeStall ? 2 : 1, freeStall));
         state.shake = 4;
+        showToast(freeStall ? "✨ Stallo! Gratis · Modulo Dorato T2" : "-12 ⚡ · Surge modulo");
         playTone(740, 0.12, "triangle", 0.07);
         renderHud();
       });
