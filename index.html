@@ -49,10 +49,14 @@
     .icon-btn:active { transform: scale(0.92); }
     .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
-      position: relative; flex: 2.6 1 0; min-height: 215px;
+      position: relative; flex: 2.55 1 0; min-height: 205px;
       background: #040710; border: 1px solid rgba(56, 232, 255, 0.35);
       border-radius: 15px; overflow: hidden;
       box-shadow: inset 0 0 40px rgba(14, 165, 233, 0.12), 0 8px 28px rgba(0, 0, 0, 0.5);
+    }
+    .arena-wrap.fever {
+      border-color: rgba(255, 176, 32, 0.85);
+      box-shadow: inset 0 0 48px rgba(255, 176, 32, 0.22), 0 0 24px rgba(255, 176, 32, 0.28);
     }
     canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     .rift-badge {
@@ -65,6 +69,12 @@
       position: absolute; top: 36px; left: 8px;
       background: rgba(12, 18, 36, 0.82); border: 1px solid rgba(56, 232, 255, 0.45);
       color: #bae6fd; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      pointer-events: none;
+    }
+    .quest-chip {
+      position: absolute; top: 64px; left: 8px;
+      background: rgba(10, 17, 34, 0.86); border: 1px solid rgba(34, 229, 132, 0.45);
+      color: #bbf7d0; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
       pointer-events: none;
     }
     .combo-badge {
@@ -89,8 +99,17 @@
       pointer-events: none; display: none; box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
     }
     .ready-badge.show { display: block; }
+    .fever-meter {
+      position: absolute; bottom: 8px; right: 8px; width: 112px;
+      background: rgba(8, 14, 28, 0.88); border: 1px solid rgba(255, 176, 32, 0.45);
+      border-radius: 999px; padding: 2px 6px; display: flex; align-items: center; gap: 5px;
+      pointer-events: none;
+    }
+    .fever-meter span { font-size: 8.5px; font-weight: 900; color: #fde68a; letter-spacing: 0.04em; }
+    .fever-track { flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    .fever-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38e8ff, #ffb020, #fb7185); }
     .buff-picker {
-      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
       display: none; gap: 5px; z-index: 10; max-width: calc(100% - 16px);
       background: rgba(8, 14, 28, 0.94); border: 1px solid rgba(250, 204, 21, 0.75);
       padding: 5px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
@@ -102,7 +121,7 @@
       font-size: 10px; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .toast-banner {
-      position: absolute; top: 64px; left: 50%; transform: translateX(-50%) translateY(-6px);
+      position: absolute; top: 92px; left: 50%; transform: translateX(-50%) translateY(-6px);
       background: rgba(15, 23, 42, 0.94); border: 1.5px solid #fde047; color: #fef08a;
       font-size: 11.5px; font-weight: 800; padding: 5px 12px; border-radius: 999px;
       pointer-events: none; opacity: 0; transition: opacity 0.2s, transform 0.2s;
@@ -231,6 +250,7 @@
       color: rgba(147, 174, 208, 0.55); pointer-events: none;
     }
     .reserve-slot.has-module::before { opacity: 0.32; }
+    .reserve-slot.ready-pair { border-color: rgba(255, 176, 32, 0.8); box-shadow: 0 0 10px rgba(255, 176, 32, 0.25); }
     .reserve-slot .module {
       opacity: 0.84;
       filter: saturate(0.76) contrast(0.95);
@@ -348,14 +368,19 @@
       <button class="icon-btn" id="btnMusic" type="button" title="Musichetta">🎵</button>
       <button class="icon-btn" id="btnSound" type="button" title="Effetti">🔊</button>
     </div>
-    <div class="arena-wrap">
+    <div class="arena-wrap" id="arenaWrap">
       <canvas id="arena"></canvas>
       <div class="rift-badge" id="riftBadge">Rift: Normale</div>
       <div class="cannons-badge" id="cannonsBadge">Cannoni: 0/6</div>
+      <div class="quest-chip" id="questChip">🎯 Missione: 0/2 merge</div>
       <div class="combo-badge" id="comboBadge">COMBO x2</div>
       <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
+      <div class="fever-meter">
+        <span>FEVER</span>
+        <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+      </div>
       <div class="buff-picker" id="buffPicker">
         <button class="buff-chip" data-buff="fire" type="button">⚡ +50% (15s)</button>
         <button class="buff-chip" data-buff="spawn" type="button">🔋 2x (15s)</button>
@@ -395,13 +420,13 @@
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
-        <div><strong>📦 Riserva PARK (3 slot):</strong> parcheggio offline; non spara e non fa sinergia finché non torna in griglia.</div>
+        <div><strong>📦 Riserva PARK (3 slot):</strong> parcheggio offline; si illumina d'ambra se ha una coppia fondibile.</div>
+        <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
+        <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
         <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
         <div><strong>🔧 Capsula Riparazione (rara):</strong> toccala nell'arena per riparare lo scafo (+18 HP).</div>
-        <div><strong>🌈 Asteroide Prismatico (~2 ogni 5 min):</strong> esplode in 18 schegge che colpiscono gli altri asteroidi.</div>
-        <div><strong>⚡ Combo x3:</strong> 3 fusioni di fila armano <em>PROSSIMO MODULO: 2X</em>.</div>
-        <div><strong>⏱️ Buff Rift (ogni 10 ondate):</strong> barra rapida senza pausa, a tempo limitato.</div>
+        <div><strong>🌈 Asteroide Prismatico:</strong> esplode in 18 schegge che colpiscono gli altri asteroidi.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
@@ -463,6 +488,12 @@
         "Rift: Corazza Pesante"
       ];
       const PRISM_COLORS = ["#ff2a85", "#ff9f1c", "#ffe66d", "#2ec4b6", "#38e8ff", "#b85cff"];
+
+      const QUEST_POOL = [
+        { kind: "merge", target: 2, label: "Fondi 2 moduli", reward: 12 },
+        { kind: "kills", target: 14, label: "Abbatti 14 asteroidi", reward: 14 },
+        { kind: "combo", target: 2, label: "Raggiungi combo x2", reward: 15 }
+      ];
 
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
@@ -665,6 +696,11 @@
         modifierIdx: 0,
         combo: 0,
         comboTimer: 0,
+        fever: 0,
+        feverTimer: 0,
+        hitstop: 0,
+        questIdx: 0,
+        questProgress: 0,
         toastTimer: 0,
         coachPollTimer: 0,
         scoreSavedThisRun: false,
@@ -696,6 +732,7 @@
       const buffPickerEl = document.getElementById("buffPicker");
       const coachEl = document.getElementById("coachTip");
       const coachTextEl = document.getElementById("coachText");
+      const arenaWrapEl = document.getElementById("arenaWrap");
       const canvas = document.getElementById("arena");
       const ctx = canvas ? canvas.getContext("2d") : null;
 
@@ -758,6 +795,21 @@
         toastEl.textContent = text;
         toastEl.classList.add("show");
         state.toastTimer = 2.4;
+      }
+
+      function advanceQuest(kind, amount) {
+        const q = QUEST_POOL[state.questIdx % QUEST_POOL.length];
+        if (q.kind !== kind) return;
+        state.questProgress += amount;
+        if (state.questProgress >= q.target) {
+          state.energy += q.reward;
+          state.score += 60 * state.wave;
+          state.fever = Math.min(100, state.fever + 35);
+          showToast("🎯 Missione! +" + q.reward + " ⚡ & +FEVER");
+          playTriumphFanfare();
+          state.questIdx = (state.questIdx + 1) % QUEST_POOL.length;
+          state.questProgress = 0;
+        }
       }
 
       function ensureAudio() {
@@ -1094,6 +1146,7 @@
       }
 
       function renderBoard(flashIdx, flashSource) {
+        const allPool = state.grid.filter(Boolean).concat(state.reserve.filter(Boolean));
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
           cell.innerHTML = "";
           cell.classList.remove("drop-ok", "drop-merge", "match-hint");
@@ -1106,10 +1159,13 @@
         });
         document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
           slot.innerHTML = "";
-          slot.classList.remove("drop-ok", "drop-merge", "match-hint", "has-module");
-          if (state.reserve[i]) {
+          slot.classList.remove("drop-ok", "drop-merge", "match-hint", "has-module", "ready-pair");
+          const rm = state.reserve[i];
+          if (rm) {
             slot.classList.add("has-module");
-            slot.appendChild(makeModuleEl(state.reserve[i], "reserve", i));
+            const matches = allPool.filter(function (x) { return x.type === rm.type && x.tier === rm.tier; }).length;
+            if (matches >= 2) slot.classList.add("ready-pair");
+            slot.appendChild(makeModuleEl(rm, "reserve", i));
           }
           if (flashSource === "reserve" && flashIdx === i) {
             slot.classList.remove("merge-flash");
@@ -1225,37 +1281,46 @@
           playTone(440, 0.06, "sine", 0.05);
           renderBoard();
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
-          const nextTier = Math.min(8, dstMod.tier + 1);
-          const isRare = dstMod.rare || mod.rare || nextTier >= 4;
+          const crit = Math.random() < 0.14;
+          const nextTier = Math.min(8, dstMod.tier + (crit ? 2 : 1));
+          const isRare = dstMod.rare || mod.rare || nextTier >= 4 || crit;
           state.combo += 1;
-          state.comboTimer = 4.2;
-          const bonusEnergy = Math.min(14, state.combo * 2);
+          state.comboTimer = 4.6;
+          state.fever = Math.min(100, state.fever + (crit ? 28 : 16));
+          const bonusEnergy = Math.min(16, state.combo * 2 + (crit ? 5 : 0));
           state.energy += bonusEnergy;
           dstArr[target.index] = {
             id: dstMod.id,
             type: mod.type,
             tier: nextTier,
             rare: isRare,
-            overclock: dstMod.overclock || mod.overclock || state.combo >= 3,
+            overclock: dstMod.overclock || mod.overclock || state.combo >= 3 || crit,
             cooldown: 0,
             recoil: 1,
             aimAngle: -Math.PI / 2
           };
           getArr(source)[index] = null;
-          state.score += nextTier * 25 * Math.max(1, state.combo);
-          state.shake = Math.max(state.shake, 6);
-          if (state.combo >= 2) triggerCoach("combo");
+          state.score += nextTier * 25 * Math.max(1, state.combo) * (crit ? 2 : 1);
+          state.shake = Math.max(state.shake, crit ? 11 : 6);
+          state.hitstop = crit ? 0.055 : 0.02;
+          advanceQuest("merge", 1);
+          if (state.combo >= 2) {
+            triggerCoach("combo");
+            advanceQuest("combo", 1);
+          }
           if (state.combo === 3) {
             state.nextOverclockReady = true;
             showToast("⚡ Combo x3! Prossimo modulo 2X pronto");
+          } else if (crit) {
+            showToast("🎲 CRIT MERGE! Salto a T" + nextTier + " + 2X");
           }
           saveBest();
-          if (nextTier >= 4 || state.combo >= 3) {
+          if (nextTier >= 4 || state.combo >= 3 || crit) {
             playTriumphFanfare();
           } else {
             playTone(620 + state.combo * 45, 0.14, "triangle", 0.08);
           }
-          spawnText(canvas.width * 0.5, canvas.height * 0.55, "MERGE T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), "#ffb020");
+          spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "CRIT " : "MERGE ") + "T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), crit ? "#fde047" : "#ffb020");
           renderBoard(target.index, target.kind);
         } else {
           dstArr[target.index] = mod;
@@ -1401,13 +1466,15 @@
           });
         }
         state.shake = Math.max(state.shake, 11);
+        state.hitstop = 0.05;
         playTriumphFanfare();
         showToast("💥 Esplosione prismatica! Schegge in volo");
       }
 
       function fireModules(dt) {
         const multShots = state.modifierIdx === 1 ? 2 : 1;
-        const effFireRate = state.buffFire > 0 ? state.fireRateMult * 1.5 : state.fireRateMult;
+        const feverMult = state.feverTimer > 0 ? 1.45 : 1;
+        const effFireRate = (state.buffFire > 0 ? state.fireRateMult * 1.5 : state.fireRateMult) * feverMult;
         const cannons = getActiveCannons();
         const visibleEnemies = getVisibleEnemies();
 
@@ -1486,6 +1553,11 @@
 
       function updateArena(dt) {
         if (state.gameOver || !canvas) return;
+        if (state.hitstop > 0) {
+          state.hitstop = Math.max(0, state.hitstop - dt);
+          state.shake = Math.max(0, state.shake - dt * 16);
+          return;
+        }
         state.time += dt;
         state.runElapsed += dt;
         computeTension();
@@ -1493,6 +1565,18 @@
         state.buffFire = Math.max(0, state.buffFire - dt);
         state.buffSpawn = Math.max(0, state.buffSpawn - dt);
         state.buffShield = Math.max(0, state.buffShield - dt);
+
+        if (state.feverTimer > 0) {
+          state.feverTimer = Math.max(0, state.feverTimer - dt);
+          state.fever = (state.feverTimer / 8) * 100;
+        } else if (state.fever >= 100) {
+          state.feverTimer = 8;
+          showToast("🔥 FEVER MODE! Cadenza +45% per 8s");
+          playTriumphFanfare();
+        } else {
+          state.fever = Math.max(0, state.fever - dt * 1.4);
+        }
+        arenaWrapEl.classList.toggle("fever", state.feverTimer > 0);
 
         if (state.buffPickerTimer > 0) {
           state.buffPickerTimer -= dt;
@@ -1648,11 +1732,14 @@
                 explodePrismatic(e);
                 state.score += 120 * state.wave;
                 state.energy += 18;
+                state.fever = Math.min(100, state.fever + 24);
               } else {
                 state.score += 10 * state.wave;
                 state.energy += 2;
+                state.fever = Math.min(100, state.fever + 4);
               }
               state.kills += 1;
+              advanceQuest("kills", 1);
               if (state.kills >= state.nextGiftKills) {
                 state.nextGiftKills += 25;
                 state.energy += 15;
@@ -1698,7 +1785,7 @@
       function drawBackdrop() {
         const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, "#050916");
-        grad.addColorStop(0.6, state.tension > 0.6 ? "#1b0d24" : "#081226");
+        grad.addColorStop(0.6, state.feverTimer > 0 ? "#241309" : (state.tension > 0.6 ? "#1b0d24" : "#081226"));
         grad.addColorStop(1, state.tension > 0.6 ? "#2a0e22" : "#0d1a33");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2045,6 +2132,10 @@
         document.getElementById("hudScore").textContent = String(state.score);
         document.getElementById("hudBest").textContent = String(state.best.score);
 
+        const q = QUEST_POOL[state.questIdx % QUEST_POOL.length];
+        document.getElementById("questChip").textContent = "🎯 " + q.label + " (" + Math.min(q.target, state.questProgress) + "/" + q.target + ")";
+        document.getElementById("feverFill").style.width = Math.min(100, Math.max(0, state.fever)) + "%";
+
         const gridCount = getGridModuleCount();
         const activeCount = Math.min(MAX_ACTIVE_CANNONS, gridCount);
         document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + MAX_ACTIVE_CANNONS + (gridCount > MAX_ACTIVE_CANNONS ? " (" + gridCount + " griglia)" : "");
@@ -2056,6 +2147,7 @@
         document.getElementById("readyBadge").classList.toggle("show", state.nextOverclockReady);
 
         const pills = [];
+        if (state.feverTimer > 0) pills.push('<div class="buff-pill">🔥 FEVER · ' + Math.ceil(state.feverTimer) + 's</div>');
         if (state.buffFire > 0) pills.push('<div class="buff-pill">⚡ +50% · ' + Math.ceil(state.buffFire) + 's</div>');
         if (state.buffSpawn > 0) pills.push('<div class="buff-pill">🔋 2x · ' + Math.ceil(state.buffSpawn) + 's</div>');
         if (state.buffShield > 0) pills.push('<div class="buff-pill">🛡️ Scudo · ' + Math.ceil(state.buffShield) + 's</div>');
@@ -2177,10 +2269,13 @@
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
         state.fireRateMult = 1; state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
         state.modifierIdx = 0; state.tension = 0;
-        state.combo = 0; state.comboTimer = 0; state.toastTimer = 0; state.coachPollTimer = 0;
+        state.combo = 0; state.comboTimer = 0; state.fever = 0; state.feverTimer = 0; state.hitstop = 0;
+        state.questIdx = 0; state.questProgress = 0;
+        state.toastTimer = 0; state.coachPollTimer = 0;
         state.scoreSavedThisRun = false;
         state.enemies = []; state.repairPickups = []; state.projectiles = []; state.shards = []; state.beams = []; state.particles = []; state.texts = [];
         state.gameOver = false; state.gameOverPlayed = false;
+        arenaWrapEl.classList.remove("fever");
         hideCoach();
         toastEl.classList.remove("show");
         buffPickerEl.classList.remove("show");
