@@ -732,6 +732,7 @@
         seizeTimer: 0,
         seizeLastInt: 5,
         seizeAnimating: false,
+        recallCooldown: 0,
         hp: 100,
         maxHp: 100,
         energy: 25,
@@ -1091,8 +1092,9 @@
         }
       }
 
-      function recallSeizedModulesIfSpace() {
+      function recallSeizedModulesIfSpace(force) {
         if (state.seizeAnimating || state.gameOver) return false;
+        if (!force && state.recallCooldown > 0) return false;
         syncSeizedSlotsMetadata();
 
         const slots = document.querySelectorAll(".reserve-slot");
@@ -1117,6 +1119,7 @@
         if (!recalls.length) return false;
 
         state.seizeAnimating = true;
+        state.recallCooldown = 0;
         resetSeizeTimer();
         playRecallUpSound();
 
@@ -1208,6 +1211,7 @@
         const gIdx = targetEntry.idx;
 
         state.seizeAnimating = true;
+        state.recallCooldown = 1.4;
         clearDrag();
         playSeizeDownSound();
 
@@ -1606,7 +1610,7 @@
           playTone(220, 0.1, "triangle", 0.06);
           renderBoard();
           renderHud();
-          if (source === "grid") recallSeizedModulesIfSpace();
+          if (source === "grid") recallSeizedModulesIfSpace(true);
           return;
         }
         const dstArr = getArr(target.kind);
@@ -1619,7 +1623,7 @@
           playTone(440, 0.06, "sine", 0.05);
           replaceWeakSeizedWithStrongerCannons();
           renderBoard();
-          if (source === "reserve") recallSeizedModulesIfSpace();
+          if (source === "reserve") recallSeizedModulesIfSpace(true);
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
           const crit = Math.random() < 0.14;
           const nextTier = Math.min(8, dstMod.tier + (crit ? 2 : 1));
@@ -1664,7 +1668,7 @@
           spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "CRIT " : "MERGE ") + "T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), crit ? "#fde047" : "#ffb020");
           replaceWeakSeizedWithStrongerCannons();
           renderBoard(target.index, target.kind);
-          if (source === "grid" || target.kind === "grid") recallSeizedModulesIfSpace();
+          if (source === "grid" || target.kind === "grid") recallSeizedModulesIfSpace(true);
         } else {
           dstArr[target.index] = mod;
           getArr(source)[index] = dstMod;
@@ -1906,13 +1910,14 @@
         }
         state.time += dt;
         state.runElapsed += dt;
+        if (state.recallCooldown > 0) state.recallCooldown = Math.max(0, state.recallCooldown - dt);
         computeTension();
 
         const gridFull = isGridFull();
         const freeParkSlot = findFirstFreeParkSlot();
 
         if (!gridFull) {
-          recallSeizedModulesIfSpace();
+          if (state.recallCooldown <= 0) recallSeizedModulesIfSpace(false);
           resetSeizeTimer();
         } else if (freeParkSlot === -1) {
           resetSeizeTimer();
@@ -2680,6 +2685,7 @@
         state.seizedSlots = [null, null, null];
         resetSeizeTimer();
         state.seizeAnimating = false;
+        state.recallCooldown = 0;
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
         state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
