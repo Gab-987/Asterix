@@ -420,6 +420,7 @@
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
+        <div><strong>🔗 Linee in griglia:</strong> collegano solo moduli adiacenti fondibili (stesso tipo e tier); la sinergia di tipo resta attiva comunque.</div>
         <div><strong>📦 Riserva PARK (3 slot):</strong> parcheggio offline; si illumina d'ambra se ha una coppia fondibile.</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
@@ -497,7 +498,7 @@
 
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
-        synergy: "Linee attive: moduli dello stesso tipo vicini si potenziano a vicenda.",
+        synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
         reserve: "Le 3 caselle PARK in basso sono una riserva offline per liberare spazio.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
@@ -1116,7 +1117,7 @@
           for (let k = 0; k < neighbors.length; k++) {
             const j = neighbors[k];
             const b = state.grid[j];
-            if (b && a.type === b.type) {
+            if (b && a.type === b.type && a.tier === b.tier) {
               const ra = cells[i].getBoundingClientRect();
               const rb = cells[j].getBoundingClientRect();
               const x1 = ra.left + ra.width / 2 - rect.left;
@@ -1128,17 +1129,17 @@
               line.setAttribute("y1", String(y1));
               line.setAttribute("x2", String(x2));
               line.setAttribute("y2", String(y2));
-              line.setAttribute("stroke", TYPES[a.type].color);
+              line.setAttribute("stroke", "#fbbf24");
               line.setAttribute("stroke-width", "3.2");
-              line.setAttribute("stroke-opacity", "0.85");
+              line.setAttribute("stroke-opacity", "0.92");
               synergySvg.appendChild(line);
 
               const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
               dot.setAttribute("cx", String((x1 + x2) / 2));
               dot.setAttribute("cy", String((y1 + y2) / 2));
-              dot.setAttribute("r", "2.6");
-              dot.setAttribute("fill", "#ffffff");
-              dot.setAttribute("fill-opacity", "0.9");
+              dot.setAttribute("r", "3");
+              dot.setAttribute("fill", "#fef08a");
+              dot.setAttribute("fill-opacity", "0.96");
               synergySvg.appendChild(dot);
             }
           }
