@@ -47,7 +47,7 @@
     }
     .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
-      position: relative; flex: 2.2 1 0; min-height: 195px;
+      position: relative; flex: 2.6 1 0; min-height: 220px;
       background: #040710; border: 1px solid rgba(56, 232, 255, 0.35);
       border-radius: 15px; overflow: hidden;
       box-shadow: inset 0 0 40px rgba(14, 165, 233, 0.12), 0 8px 28px rgba(0, 0, 0, 0.5);
@@ -122,7 +122,7 @@
     .board-card {
       position: relative; background: var(--panel); border: 1px solid var(--border);
       border-radius: 12px; padding: 4px; flex: 0 0 auto;
-      width: min(320px, 43dvh); align-self: center;
+      width: 100%; align-self: center;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
     .synergy-svg {
@@ -130,7 +130,7 @@
       pointer-events: none; z-index: 2;
     }
     .grid {
-      position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; z-index: 1;
+      position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; z-index: 1;
     }
     .cell {
       aspect-ratio: 1 / 1; min-height: 0;
@@ -157,24 +157,24 @@
     .module[data-type="pulse"] { background: linear-gradient(145deg, #fbbf24, #ea580c); }
     .module[data-type="heal"] { background: linear-gradient(145deg, #34d399, #047857); }
     .module.overclock::after {
-      content: "2x"; position: absolute; top: -4px; right: -4px;
-      background: var(--amber); color: #08101c; font-size: 8px; font-weight: 900;
-      padding: 1px 3px; border-radius: 5px; box-shadow: 0 0 8px rgba(255, 176, 32, 0.8);
+      content: "2x"; position: absolute; top: -3px; right: -3px;
+      background: var(--amber); color: #08101c; font-size: 7.5px; font-weight: 900;
+      padding: 1px 3px; border-radius: 4px; box-shadow: 0 0 8px rgba(255, 176, 32, 0.8);
     }
-    .mod-icon { font-size: clamp(14px, 3.6vw, 18px); line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
+    .mod-icon { font-size: clamp(14px, 3.8vw, 19px); line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
     .mod-tier {
-      position: absolute; bottom: 1px; right: 2px;
-      font-size: clamp(9.5px, 2.3vw, 11px); font-weight: 900; line-height: 1.05; letter-spacing: 0.02em;
+      position: absolute; bottom: 1px; right: 1.5px;
+      font-size: clamp(9px, 2.2vw, 10.5px); font-weight: 900; line-height: 1.05; letter-spacing: 0.01em;
       color: #ffffff;
-      background: rgba(5, 8, 17, 0.9);
+      background: rgba(5, 8, 17, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 1.5px 3.5px; border-radius: 5px;
+      padding: 1px 3px; border-radius: 4px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
     .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 4px; flex-shrink: 0; }
     .reserve-slot {
       background: var(--panel); border: 1px dashed rgba(147,174,208,0.34);
-      border-radius: 9px; min-height: 34px; display: flex; align-items: center; justify-content: center; padding: 2px;
+      border-radius: 9px; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 2px;
     }
     .reserve-slot .mod-icon { font-size: 16px; }
     .reserve-slot .mod-tier { font-size: 9.5px; padding: 1px 3.5px; }
@@ -187,7 +187,7 @@
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 6px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+      border-radius: 10px; padding: 7px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
     }
     .btn.primary {
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
@@ -346,6 +346,9 @@
       const STORAGE_KEY = "riftloop_best_v1";
       const LB_KEY = "riftloop_leaderboard_v1";
       const NAME_KEY = "riftloop_player_name_v1";
+      const GRID_COLS = 7;
+      const GRID_ROWS = 4;
+      const GRID_SIZE = GRID_COLS * GRID_ROWS;
       const MAX_ACTIVE_CANNONS = 6;
 
       const TYPES = {
@@ -524,7 +527,7 @@
       }
 
       const state = {
-        grid: Array(25).fill(null),
+        grid: Array(GRID_SIZE).fill(null),
         reserve: [null, null, null],
         hp: 100,
         maxHp: 100,
@@ -840,7 +843,7 @@
 
       function buildGridDom() {
         gridEl.innerHTML = "";
-        for (let i = 0; i < 25; i++) {
+        for (let i = 0; i < GRID_SIZE; i++) {
           const cell = document.createElement("div");
           cell.className = "cell";
           cell.dataset.cell = String(i);
@@ -860,15 +863,15 @@
       function getSynergyCount(idx) {
         const mod = state.grid[idx];
         if (!mod) return 0;
-        const r = Math.floor(idx / 5);
-        const c = idx % 5;
+        const r = Math.floor(idx / GRID_COLS);
+        const c = idx % GRID_COLS;
         let count = 0;
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
         for (let d = 0; d < dirs.length; d++) {
           const nr = r + dirs[d][0];
           const nc = c + dirs[d][1];
-          if (nr >= 0 && nr < 5 && nc >= 0 && nc < 5) {
-            const n = state.grid[nr * 5 + nc];
+          if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS) {
+            const n = state.grid[nr * GRID_COLS + nc];
             if (n && n.type === mod.type) count++;
           }
         }
@@ -880,14 +883,14 @@
         const cells = gridEl.querySelectorAll(".cell");
         if (!cells.length) return;
         const rect = gridEl.getBoundingClientRect();
-        for (let i = 0; i < 25; i++) {
+        for (let i = 0; i < GRID_SIZE; i++) {
           const a = state.grid[i];
           if (!a) continue;
-          const r = Math.floor(i / 5);
-          const c = i % 5;
+          const r = Math.floor(i / GRID_COLS);
+          const c = i % GRID_COLS;
           const neighbors = [];
-          if (c < 4) neighbors.push(i + 1);
-          if (r < 4) neighbors.push(i + 5);
+          if (c < GRID_COLS - 1) neighbors.push(i + 1);
+          if (r < GRID_ROWS - 1) neighbors.push(i + GRID_COLS);
           for (let k = 0; k < neighbors.length; k++) {
             const j = neighbors[k];
             const b = state.grid[j];
@@ -1062,13 +1065,13 @@
 
       function getGridModuleCount() {
         let n = 0;
-        for (let i = 0; i < 25; i++) if (state.grid[i]) n++;
+        for (let i = 0; i < GRID_SIZE; i++) if (state.grid[i]) n++;
         return n;
       }
 
       function getActiveCannons() {
         const list = [];
-        for (let i = 0; i < 25; i++) {
+        for (let i = 0; i < GRID_SIZE; i++) {
           if (state.grid[i]) list.push({ idx: i, mod: state.grid[i] });
         }
         list.sort(function (a, b) {
@@ -1908,7 +1911,7 @@
       document.getElementById("btnRetry").addEventListener("click", resetGame);
 
       function resetGame() {
-        state.grid = Array(25).fill(null);
+        state.grid = Array(GRID_SIZE).fill(null);
         state.reserve = [null, null, null];
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
         state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0;
@@ -1925,8 +1928,8 @@
         document.getElementById("rulesModal").classList.remove("show");
         document.getElementById("lbModal").classList.remove("show");
         document.getElementById("gameOver").classList.remove("show");
-        state.grid[12] = createModule(1);
-        state.grid[13] = createModule(1);
+        state.grid[10] = createModule(1);
+        state.grid[11] = createModule(1);
         renderBoard(); renderHud();
       }
 
