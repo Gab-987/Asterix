@@ -17,6 +17,7 @@
       --violet: #b85cff;
       --amber: #ffb020;
       --green: #22e584;
+      --danger: #ff4d6d;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -190,6 +191,9 @@
       border-color: rgba(255, 176, 32, 0.78);
       box-shadow: inset 0 0 9px rgba(255, 176, 32, 0.32);
     }
+    .cell.seize-warn .module {
+      animation: seizeBlink 0.48s ease-in-out infinite;
+    }
     .cell.merge-flash { animation: mergePulse 0.42s ease; }
     .module {
       width: 94%; height: 94%; border-radius: 7px;
@@ -228,7 +232,16 @@
       padding: 1px 3px; border-radius: 4px;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     }
-    .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 4px; flex-shrink: 0; }
+    .dock { position: relative; display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 4px; flex-shrink: 0; }
+    .park-countdown {
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      background: rgba(40, 6, 18, 0.96); border: 1.5px solid var(--danger);
+      color: #ffe4e6; font-size: 10px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+      pointer-events: none; z-index: 20; display: none; white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(255, 77, 109, 0.55);
+      animation: badgeBlink 0.48s ease-in-out infinite;
+    }
+    .park-countdown.show { display: block; }
     .reserve-slot {
       position: relative;
       background: repeating-linear-gradient(
@@ -243,6 +256,9 @@
       display: flex; align-items: center; justify-content: center; padding: 2px;
       transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
+    .reserve-slot.seize-warn {
+      animation: parkBlink 0.48s ease-in-out infinite;
+    }
     .reserve-slot::before {
       content: "PARK";
       position: absolute; top: 2px; left: 5px;
@@ -252,13 +268,13 @@
     .reserve-slot.has-module::before { opacity: 0.32; }
     .reserve-slot.ready-pair { border-color: rgba(255, 176, 32, 0.8); box-shadow: 0 0 10px rgba(255, 176, 32, 0.25); }
     .reserve-slot .module {
-      opacity: 0.84;
-      filter: saturate(0.76) contrast(0.95);
+      opacity: 0.88;
+      filter: saturate(0.84) contrast(0.98);
       box-shadow: inset 0 0 0 1px rgba(147, 174, 208, 0.25);
     }
     .reserve-slot .module.rare {
       animation: none;
-      border-color: rgba(253, 224, 71, 0.6);
+      border-color: rgba(253, 224, 71, 0.72);
       box-shadow: none;
     }
     .reserve-slot .module.overclock::after { display: none; }
@@ -297,6 +313,25 @@
     }
     .drag-ghost .mod-icon { font-size: 26px; }
     .drag-ghost .mod-tier { font-size: 12px; padding: 2px 5px; }
+    .fly-card {
+      position: fixed; pointer-events: none; z-index: 950;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid rgba(255,255,255,0.65);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease, box-shadow 0.34s ease;
+      transform-origin: center center;
+    }
+    .fly-card.down {
+      box-shadow: 0 0 22px rgba(255, 77, 109, 0.85);
+      border-color: var(--danger);
+    }
+    .fly-card.up {
+      box-shadow: 0 0 24px rgba(34, 229, 132, 0.9);
+      border-color: var(--green);
+    }
+    .fly-card[data-type="laser"] { background: linear-gradient(145deg, #22d3ee, #1d4ed8); }
+    .fly-card[data-type="bounce"] { background: linear-gradient(145deg, #c084fc, #db2777); }
+    .fly-card[data-type="pulse"] { background: linear-gradient(145deg, #fbbf24, #ea580c); }
+    .fly-card[data-type="heal"] { background: linear-gradient(145deg, #34d399, #047857); }
     .overlay {
       position: fixed; inset: 0; background: rgba(4,8,16,0.88); display: none;
       align-items: center; justify-content: center; z-index: 50; padding: 18px;
@@ -344,6 +379,18 @@
     @keyframes rarePulse {
       0%, 100% { box-shadow: 0 0 10px rgba(250, 204, 21, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4); }
       50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 4px 12px rgba(0, 0, 0, 0.4); }
+    }
+    @keyframes parkBlink {
+      0%, 100% { border-color: rgba(255, 77, 109, 0.95); box-shadow: 0 0 14px rgba(255, 77, 109, 0.75); }
+      50% { border-color: rgba(255, 176, 32, 0.95); box-shadow: 0 0 16px rgba(255, 176, 32, 0.7); }
+    }
+    @keyframes seizeBlink {
+      0%, 100% { box-shadow: 0 0 14px rgba(255, 77, 109, 0.9); border-color: #ff4d6d; }
+      50% { box-shadow: 0 0 6px rgba(255, 176, 32, 0.35); border-color: #fde047; }
+    }
+    @keyframes badgeBlink {
+      0%, 100% { transform: translateX(-50%) scale(1.04); opacity: 1; }
+      50% { transform: translateX(-50%) scale(0.95); opacity: 0.72; }
     }
     @keyframes mergePulse {
       0% { transform: scale(1.18); box-shadow: inset 0 0 22px rgba(255, 176, 32, 0.9); }
@@ -404,6 +451,7 @@
       <div class="grid" id="grid"></div>
     </div>
     <div class="dock">
+      <div class="park-countdown" id="parkCountdown">⚠️ SEQUESTRO 3.0s</div>
       <div class="reserve-slot" data-reserve="0"></div>
       <div class="reserve-slot" data-reserve="1"></div>
       <div class="reserve-slot" data-reserve="2"></div>
@@ -421,7 +469,7 @@
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
         <div><strong>🔗 Linee in griglia:</strong> collegano solo moduli adiacenti fondibili (stesso tipo e tier); la sinergia di tipo resta attiva comunque.</div>
-        <div><strong>📦 Riserva PARK (3 slot):</strong> parcheggio offline; si illumina d'ambra se ha una coppia fondibile.</div>
+        <div><strong>📦 PARK pieno (3/3):</strong> avviso di 3s con lampeggio; se non liberi spazio, i moduli più forti scendono in PARK spegnendo i cannoni top. Liberando PARK risalgono!</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
@@ -474,6 +522,7 @@
       const GRID_ROWS = 4;
       const GRID_SIZE = GRID_COLS * GRID_ROWS;
       const MAX_ACTIVE_CANNONS = 6;
+      const SEIZE_WARN_DURATION = 3.0;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
@@ -499,7 +548,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "Le 3 caselle PARK in basso sono una riserva offline per liberare spazio.",
+        reserve: "Se PARK resta pieno (3/3), parte un conto alla rovescia di 3s che sequestra i moduli top.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -670,6 +719,11 @@
       const state = {
         grid: Array(GRID_SIZE).fill(null),
         reserve: [null, null, null],
+        seizedSlots: [null, null, null],
+        seizeArmed: true,
+        seizeWarnTimer: 0,
+        seizeWarnTick: 3,
+        seizeAnimating: false,
         hp: 100,
         maxHp: 100,
         energy: 25,
@@ -731,6 +785,7 @@
       const trashEl = document.getElementById("trash");
       const toastEl = document.getElementById("toastBanner");
       const buffPickerEl = document.getElementById("buffPicker");
+      const parkCountdownEl = document.getElementById("parkCountdown");
       const coachEl = document.getElementById("coachTip");
       const coachTextEl = document.getElementById("coachText");
       const arenaWrapEl = document.getElementById("arenaWrap");
@@ -850,6 +905,50 @@
         } catch (_) {}
       }
 
+      function playSeizeDownSound() {
+        if (!state.sound) return;
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(380, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.32);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.065, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } catch (_) {}
+      }
+
+      function playRecallUpSound() {
+        if (!state.sound) return;
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const notes = [440, 659.25, 880];
+          const now = ac.currentTime;
+          for (let i = 0; i < notes.length; i++) {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+            gain.gain.setValueAtTime(0.001, now + i * 0.065);
+            gain.gain.linearRampToValueAtTime(0.06, now + i * 0.065 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + 0.16);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now + i * 0.065);
+            osc.stop(now + i * 0.065 + 0.18);
+          }
+        } catch (_) {}
+      }
+
       function playGameOverJingle() {
         if (!state.sound && !state.music) return;
         const ac = ensureAudio();
@@ -903,6 +1002,184 @@
             osc.stop(now + times[i] + durs[i] + 0.04);
           }
         } catch (_) {}
+      }
+
+      function animateFlyCard(mod, fromEl, toEl, direction) {
+        if (!fromEl || !toEl) return;
+        const fr = fromEl.getBoundingClientRect();
+        const tr = toEl.getBoundingClientRect();
+        const fly = document.createElement("div");
+        fly.className = "fly-card " + direction;
+        fly.dataset.type = mod.type;
+        fly.style.left = fr.left + "px";
+        fly.style.top = fr.top + "px";
+        fly.style.width = fr.width + "px";
+        fly.style.height = fr.height + "px";
+        fly.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
+        document.body.appendChild(fly);
+
+        const dx = (tr.left + tr.width / 2) - (fr.left + fr.width / 2);
+        const dy = (tr.top + tr.height / 2) - (fr.top + fr.height / 2);
+        const scaleX = tr.width / Math.max(1, fr.width);
+        const scaleY = tr.height / Math.max(1, fr.height);
+
+        requestAnimationFrame(function () {
+          fly.style.transform = "translate(" + dx + "px, " + dy + "px) scale(" + (scaleX * 1.12) + ", " + (scaleY * 1.12) + ")";
+          fly.style.opacity = "0.92";
+        });
+
+        setTimeout(function () {
+          fly.remove();
+        }, 380);
+      }
+
+      function getTopGridIndices(count) {
+        const entries = [];
+        for (let i = 0; i < GRID_SIZE; i++) {
+          if (state.grid[i]) entries.push({ idx: i, mod: state.grid[i] });
+        }
+        entries.sort(function (a, b) {
+          if (b.mod.tier !== a.mod.tier) return b.mod.tier - a.mod.tier;
+          const rDiff = (b.mod.rare ? 1 : 0) - (a.mod.rare ? 1 : 0);
+          if (rDiff !== 0) return rDiff;
+          return a.idx - b.idx;
+        });
+        return entries.slice(0, count).map(function (e) { return e.idx; });
+      }
+
+      function getReserveMinScore() {
+        let minScore = Infinity;
+        for (let r = 0; r < state.reserve.length; r++) {
+          const m = state.reserve[r];
+          if (!m) return -1;
+          const s = m.tier * 10 + (m.rare ? 5 : 0);
+          if (s < minScore) minScore = s;
+        }
+        return minScore;
+      }
+
+      function canArmParkSeize() {
+        if (state.seizeAnimating || state.gameOver) return false;
+        const full = state.reserve.every(Boolean);
+        if (!full) return false;
+        const minRes = getReserveMinScore();
+        for (let i = 0; i < GRID_SIZE; i++) {
+          const m = state.grid[i];
+          if (!m) continue;
+          const s = m.tier * 10 + (m.rare ? 5 : 0);
+          if (s > minRes) return true;
+        }
+        return false;
+      }
+
+      function cancelSeizeWarning() {
+        state.seizeWarnTimer = 0;
+        state.seizeWarnTick = 3;
+        parkCountdownEl.classList.remove("show");
+      }
+
+      function triggerParkSeizure() {
+        if (state.seizeAnimating || state.gameOver) return;
+        const topIndices = getTopGridIndices(3);
+        if (!topIndices.length) {
+          cancelSeizeWarning();
+          return;
+        }
+
+        state.seizeAnimating = true;
+        cancelSeizeWarning();
+        clearDrag();
+        playSeizeDownSound();
+        showToast("⛔ PARK PIENO! Moduli top sequestrati");
+
+        const cells = gridEl.querySelectorAll(".cell");
+        const slots = document.querySelectorAll(".reserve-slot");
+        const captured = [];
+
+        for (let k = 0; k < topIndices.length; k++) {
+          const gIdx = topIndices[k];
+          const mod = state.grid[gIdx];
+          const prevRes = state.reserve[k];
+          if (!mod || !prevRes) continue;
+          captured.push({ gIdx: gIdx, rIdx: k, mod: mod, prevRes: prevRes });
+          animateFlyCard(mod, cells[gIdx], slots[k], "down");
+        }
+
+        renderBoard();
+
+        setTimeout(function () {
+          for (let k = 0; k < captured.length; k++) {
+            const item = captured[k];
+            state.seizedSlots[item.rIdx] = {
+              mod: item.mod,
+              replacedMod: item.prevRes,
+              originGridIdx: item.gIdx
+            };
+            state.reserve[item.rIdx] = item.mod;
+            state.grid[item.gIdx] = item.prevRes;
+          }
+          state.seizeArmed = false;
+          state.seizeAnimating = false;
+          renderBoard();
+          renderHud();
+        }, 350);
+      }
+
+      function recallSeizedModulesIfSpace() {
+        if (state.seizeAnimating) return;
+        const hasSeized = state.seizedSlots.some(Boolean);
+        if (!hasSeized) return;
+
+        const freeReserveCount = state.reserve.filter(function (x) { return x === null; }).length;
+        if (freeReserveCount === 0) return;
+
+        const cells = gridEl.querySelectorAll(".cell");
+        const slots = document.querySelectorAll(".reserve-slot");
+        const recalls = [];
+
+        for (let r = 0; r < state.seizedSlots.length; r++) {
+          const sz = state.seizedSlots[r];
+          if (!sz) continue;
+          const currentResMod = state.reserve[r];
+          if (!currentResMod || currentResMod.id !== sz.mod.id) {
+            state.seizedSlots[r] = null;
+            continue;
+          }
+          let targetGridIdx = -1;
+          if (sz.originGridIdx >= 0 && state.grid[sz.originGridIdx] === null) {
+            targetGridIdx = sz.originGridIdx;
+          } else {
+            targetGridIdx = state.grid.findIndex(function (x) { return x === null; });
+          }
+          if (targetGridIdx !== -1) {
+            recalls.push({ rIdx: r, gIdx: targetGridIdx, mod: currentResMod });
+          }
+        }
+
+        if (!recalls.length) return;
+
+        state.seizeAnimating = true;
+        playRecallUpSound();
+        showToast("⬆️ Spazio libero! Cannoni top tornano in griglia");
+
+        for (let i = 0; i < recalls.length; i++) {
+          const item = recalls[i];
+          animateFlyCard(item.mod, slots[item.rIdx], cells[item.gIdx], "up");
+        }
+
+        setTimeout(function () {
+          for (let i = 0; i < recalls.length; i++) {
+            const item = recalls[i];
+            if (state.reserve[item.rIdx] && state.reserve[item.rIdx].id === item.mod.id && state.grid[item.gIdx] === null) {
+              state.grid[item.gIdx] = state.reserve[item.rIdx];
+              state.reserve[item.rIdx] = null;
+            }
+            state.seizedSlots[item.rIdx] = null;
+          }
+          state.seizeAnimating = false;
+          renderBoard();
+          renderHud();
+        }, 350);
       }
 
       function computeTension() {
@@ -1047,7 +1324,12 @@
         const idx = state.grid.findIndex(function (x) { return x === null; });
         if (idx !== -1) { state.grid[idx] = mod; renderBoard(); return; }
         const rIdx = state.reserve.findIndex(function (x) { return x === null; });
-        if (rIdx !== -1) { state.reserve[rIdx] = mod; renderBoard(); return; }
+        if (rIdx !== -1) {
+          state.reserve[rIdx] = mod;
+          state.seizeArmed = true;
+          renderBoard();
+          return;
+        }
         state.energy += 8;
         renderHud();
       }
@@ -1148,9 +1430,13 @@
 
       function renderBoard(flashIdx, flashSource) {
         const allPool = state.grid.filter(Boolean).concat(state.reserve.filter(Boolean));
+        const warnActive = state.seizeWarnTimer > 0 && !state.seizeAnimating;
+        const warnTopIndices = warnActive ? getTopGridIndices(3) : [];
+
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
           cell.innerHTML = "";
-          cell.classList.remove("drop-ok", "drop-merge", "match-hint");
+          cell.classList.remove("drop-ok", "drop-merge", "match-hint", "seize-warn");
+          if (warnTopIndices.indexOf(i) !== -1) cell.classList.add("seize-warn");
           if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
           if (flashSource === "grid" && flashIdx === i) {
             cell.classList.remove("merge-flash");
@@ -1160,7 +1446,8 @@
         });
         document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
           slot.innerHTML = "";
-          slot.classList.remove("drop-ok", "drop-merge", "match-hint", "has-module", "ready-pair");
+          slot.classList.remove("drop-ok", "drop-merge", "match-hint", "has-module", "ready-pair", "seize-warn");
+          if (warnActive) slot.classList.add("seize-warn");
           const rm = state.reserve[i];
           if (rm) {
             slot.classList.add("has-module");
@@ -1186,7 +1473,7 @@
       }
 
       function startDrag(e, mod, source, index) {
-        if (state.gameOver) return;
+        if (state.gameOver || state.seizeAnimating) return;
         e.preventDefault();
         clearDrag();
         const ghost = document.createElement("div");
@@ -1267,10 +1554,12 @@
         const getArr = function (s) { return s === "grid" ? state.grid : state.reserve; };
         if (target.kind === "trash") {
           getArr(source)[index] = null;
+          if (source === "reserve") state.seizedSlots[index] = null;
           state.energy += Math.max(4, mod.tier * 5);
           playTone(220, 0.1, "triangle", 0.06);
           renderBoard();
           renderHud();
+          if (source === "reserve") recallSeizedModulesIfSpace();
           return;
         }
         const dstArr = getArr(target.kind);
@@ -1279,8 +1568,11 @@
         if (!dstMod) {
           dstArr[target.index] = mod;
           getArr(source)[index] = null;
+          if (source === "reserve") state.seizedSlots[index] = null;
+          if (target.kind === "reserve") state.seizeArmed = true;
           playTone(440, 0.06, "sine", 0.05);
           renderBoard();
+          if (source === "reserve") recallSeizedModulesIfSpace();
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
           const crit = Math.random() < 0.14;
           const nextTier = Math.min(8, dstMod.tier + (crit ? 2 : 1));
@@ -1301,6 +1593,7 @@
             aimAngle: -Math.PI / 2
           };
           getArr(source)[index] = null;
+          if (source === "reserve") state.seizedSlots[index] = null;
           state.score += nextTier * 25 * Math.max(1, state.combo) * (crit ? 2 : 1);
           state.shake = Math.max(state.shake, crit ? 11 : 6);
           state.hitstop = crit ? 0.055 : 0.02;
@@ -1323,9 +1616,12 @@
           }
           spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "CRIT " : "MERGE ") + "T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), crit ? "#fde047" : "#ffb020");
           renderBoard(target.index, target.kind);
+          if (source === "reserve") recallSeizedModulesIfSpace();
         } else {
           dstArr[target.index] = mod;
           getArr(source)[index] = dstMod;
+          if (source === "reserve") state.seizedSlots[index] = null;
+          if (target.kind === "reserve") state.seizedSlots[target.index] = null;
           renderBoard();
         }
         renderHud();
@@ -1563,6 +1859,39 @@
         state.runElapsed += dt;
         computeTension();
 
+        if (!state.reserve.every(Boolean)) {
+          state.seizeArmed = true;
+          if (state.seizeWarnTimer > 0) {
+            cancelSeizeWarning();
+            renderBoard();
+          }
+          recallSeizedModulesIfSpace();
+        } else if (state.seizeArmed && canArmParkSeize() && !state.drag) {
+          if (state.seizeWarnTimer <= 0) {
+            state.seizeWarnTimer = SEIZE_WARN_DURATION;
+            state.seizeWarnTick = 3;
+            playTone(540, 0.1, "triangle", 0.05);
+            showToast("⚠️ PARK pieno! Sequestro tra 3.0s");
+            renderBoard();
+          } else {
+            state.seizeWarnTimer -= dt;
+            const curTick = Math.ceil(state.seizeWarnTimer);
+            if (curTick < state.seizeWarnTick && curTick >= 1) {
+              state.seizeWarnTick = curTick;
+              playTone(620 - (3 - curTick) * 90, 0.08, "triangle", 0.055);
+            }
+            parkCountdownEl.textContent = "⚠️ SEQUESTRO " + Math.max(0, state.seizeWarnTimer).toFixed(1) + "s";
+            parkCountdownEl.classList.add("show");
+            if (state.seizeWarnTimer <= 0) {
+              triggerParkSeizure();
+            }
+          }
+        } else if (state.seizeWarnTimer > 0 && state.drag) {
+          // Mantiene il countdown visibile durante il drag, ma non scatta finché non rilasci
+          parkCountdownEl.textContent = "⚠️ SEQUESTRO " + Math.max(0.1, state.seizeWarnTimer).toFixed(1) + "s";
+          parkCountdownEl.classList.add("show");
+        }
+
         state.buffFire = Math.max(0, state.buffFire - dt);
         state.buffSpawn = Math.max(0, state.buffSpawn - dt);
         state.buffShield = Math.max(0, state.buffShield - dt);
@@ -1767,6 +2096,7 @@
         if (state.hp <= 0) {
           state.hp = 0;
           state.gameOver = true;
+          cancelSeizeWarning();
           hideCoach();
           saveBest();
           if (!state.gameOverPlayed) {
@@ -2148,6 +2478,7 @@
         document.getElementById("readyBadge").classList.toggle("show", state.nextOverclockReady);
 
         const pills = [];
+        if (state.seizeWarnTimer > 0) pills.push('<div class="buff-pill">⛔ SEQUESTRO ' + state.seizeWarnTimer.toFixed(1) + 's</div>');
         if (state.feverTimer > 0) pills.push('<div class="buff-pill">🔥 FEVER · ' + Math.ceil(state.feverTimer) + 's</div>');
         if (state.buffFire > 0) pills.push('<div class="buff-pill">⚡ +50% · ' + Math.ceil(state.buffFire) + 's</div>');
         if (state.buffSpawn > 0) pills.push('<div class="buff-pill">🔋 2x · ' + Math.ceil(state.buffSpawn) + 's</div>');
@@ -2219,7 +2550,7 @@
       });
 
       document.getElementById("btnSpawn").addEventListener("click", function () {
-        if (state.gameOver) return;
+        if (state.gameOver || state.seizeAnimating) return;
         if (state.energy < 10) {
           showToast("⚡ Energia insufficiente (servono 10)");
           playTone(210, 0.09, "sawtooth", 0.04);
@@ -2233,7 +2564,7 @@
       });
 
       document.getElementById("btnSurge").addEventListener("click", function () {
-        if (state.gameOver) return;
+        if (state.gameOver || state.seizeAnimating) return;
         const freeStall = !hasAnyMerge();
         if (!freeStall && state.energy < 12) {
           showToast("⚡ Energia insufficiente (servono 12)");
@@ -2265,6 +2596,10 @@
       function resetGame() {
         state.grid = Array(GRID_SIZE).fill(null);
         state.reserve = [null, null, null];
+        state.seizedSlots = [null, null, null];
+        state.seizeArmed = true;
+        cancelSeizeWarning();
+        state.seizeAnimating = false;
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
         state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
