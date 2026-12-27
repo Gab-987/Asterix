@@ -478,7 +478,7 @@
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
         <div><strong>⏹️ Griglia 7x4 piena:</strong> il timer dei 5s si ferma e la barra resta piena; non entrano nuove carte in PARK.</div>
-        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un solo cannone per volta va in PARK ogni 5s. Se un cannone sale di grado, prende il posto di quello bloccato!</div>
+        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un solo cannone per volta va in PARK ogni 5s. Appena si libera spazio torna indietro; se sale di grado prende il posto di quello bloccato.</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
@@ -557,7 +557,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "A griglia piena un cannone alla volta va in PARK ogni 5s. Se un cannone sale di grado, prende il posto di quello bloccato!",
+        reserve: "A griglia piena un cannone alla volta va in PARK ogni 5s. Appena si libera spazio torna indietro!",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -1024,6 +1024,12 @@
         return { left: cx - w / 2, top: cy - h / 2, width: w, height: h };
       }
 
+      function getGridCellRect(gIdx) {
+        const cells = gridEl.querySelectorAll(".cell");
+        if (gIdx >= 0 && gIdx < cells.length) return cells[gIdx].getBoundingClientRect();
+        return null;
+      }
+
       function animateFlyRect(mod, fr, tr, direction) {
         if (!fr || !tr) return;
         const fly = document.createElement("div");
@@ -1085,6 +1091,70 @@
         }
       }
 
+      function recallSeizedModulesIfSpace() {
+        if (state.seizeAnimating || state.gameOver) return false;
+        syncSeizedSlotsMetadata();
+
+        const slots = document.querySelectorAll(".reserve-slot");
+        const recalls = [];
+
+        for (let r = 0; r < state.reserve.length; r++) {
+          const rm = state.reserve[r];
+          const sz = state.seizedSlots[r];
+          if (!rm || !sz) continue;
+
+          let targetIdx = -1;
+          if (sz.originGridIdx >= 0 && sz.originGridIdx < GRID_SIZE && state.grid[sz.originGridIdx] === null) {
+            targetIdx = sz.originGridIdx;
+          } else {
+            targetIdx = state.grid.findIndex(function (x) { return x === null; });
+          }
+          if (targetIdx !== -1) {
+            recalls.push({ rIdx: r, gIdx: targetIdx, mod: rm });
+          }
+        }
+
+        if (!recalls.length) return false;
+
+        state.seizeAnimating = true;
+        resetSeizeTimer();
+        playRecallUpSound();
+
+        for (let i = 0; i < recalls.length; i++) {
+          const item = recalls[i];
+          const fr = slots[item.rIdx] ? slots[item.rIdx].getBoundingClientRect() : null;
+          const tr = getGridCellRect(item.gIdx);
+          animateFlyRect(item.mod, fr, tr, "up");
+        }
+
+        setTimeout(function () {
+          let moved = 0;
+          for (let i = 0; i < recalls.length; i++) {
+            const item = recalls[i];
+            const curMod = state.reserve[item.rIdx];
+            if (!curMod || curMod.id !== item.mod.id) continue;
+            let dest = item.gIdx;
+            if (state.grid[dest] !== null) {
+              dest = state.grid.findIndex(function (x) { return x === null; });
+            }
+            if (dest !== -1) {
+              state.grid[dest] = curMod;
+              state.reserve[item.rIdx] = null;
+              state.seizedSlots[item.rIdx] = null;
+              moved++;
+            }
+          }
+          state.seizeAnimating = false;
+          if (moved > 0) {
+            showToast("⬆️ " + (moved === 1 ? "Cannone liberato torna" : moved + " cannoni tornano") + " in griglia!");
+          }
+          renderBoard();
+          renderHud();
+        }, 420);
+
+        return true;
+      }
+
       function replaceWeakSeizedWithStrongerCannons() {
         if (state.seizeAnimating) return false;
         syncSeizedSlotsMetadata();
@@ -1109,16 +1179,7 @@
 
           if (bestGridIdx !== -1) {
             const stronger = state.grid[bestGridIdx];
-            const sz = state.seizedSlots[r];
-            const returnIdx = (sz && sz.originGridIdx >= 0 && state.grid[sz.originGridIdx] === null)
-              ? sz.originGridIdx
-              : bestGridIdx;
-
             state.grid[bestGridIdx] = parked;
-            if (returnIdx !== bestGridIdx && state.grid[returnIdx] === null) {
-              state.grid[returnIdx] = state.grid[bestGridIdx];
-              state.grid[bestGridIdx] = null;
-            }
             state.reserve[r] = stronger;
             state.seizedSlots[r] = { mod: stronger, originGridIdx: bestGridIdx };
             changed = true;
@@ -1545,6 +1606,7 @@
           playTone(220, 0.1, "triangle", 0.06);
           renderBoard();
           renderHud();
+          if (source === "grid") recallSeizedModulesIfSpace();
           return;
         }
         const dstArr = getArr(target.kind);
@@ -1557,6 +1619,7 @@
           playTone(440, 0.06, "sine", 0.05);
           replaceWeakSeizedWithStrongerCannons();
           renderBoard();
+          if (source === "reserve") recallSeizedModulesIfSpace();
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
           const crit = Math.random() < 0.14;
           const nextTier = Math.min(8, dstMod.tier + (crit ? 2 : 1));
@@ -1601,6 +1664,7 @@
           spawnText(canvas.width * 0.5, canvas.height * 0.55, (crit ? "CRIT " : "MERGE ") + "T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), crit ? "#fde047" : "#ffb020");
           replaceWeakSeizedWithStrongerCannons();
           renderBoard(target.index, target.kind);
+          if (source === "grid" || target.kind === "grid") recallSeizedModulesIfSpace();
         } else {
           dstArr[target.index] = mod;
           getArr(source)[index] = dstMod;
@@ -1847,7 +1911,10 @@
         const gridFull = isGridFull();
         const freeParkSlot = findFirstFreeParkSlot();
 
-        if (!gridFull || freeParkSlot === -1) {
+        if (!gridFull) {
+          recallSeizedModulesIfSpace();
+          resetSeizeTimer();
+        } else if (freeParkSlot === -1) {
           resetSeizeTimer();
         } else if (!state.seizeAnimating && !state.drag && getActiveCannons().length > 0) {
           const prevSec = Math.ceil(Math.max(0, SEIZE_INTERVAL - state.seizeTimer));
