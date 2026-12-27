@@ -86,7 +86,7 @@
     }
     .combo-badge.show { display: block; animation: popIn 0.25s ease; }
     .active-buffs {
-      position: absolute; top: 36px; right: 8px;
+      position: absolute; top: 60px; right: 8px;
       display: flex; flex-direction: column; gap: 4px; pointer-events: none;
     }
     .buff-pill {
@@ -101,16 +101,16 @@
     }
     .ready-badge.show { display: block; }
     .fever-meter {
-      position: absolute; bottom: 8px; right: 8px; width: 112px;
+      position: absolute; top: 34px; right: 8px; bottom: auto; width: 108px;
       background: rgba(8, 14, 28, 0.88); border: 1px solid rgba(255, 176, 32, 0.45);
       border-radius: 999px; padding: 2px 6px; display: flex; align-items: center; gap: 5px;
-      pointer-events: none;
+      pointer-events: none; z-index: 5;
     }
     .fever-meter span { font-size: 8.5px; font-weight: 900; color: #fde68a; letter-spacing: 0.04em; }
     .fever-track { flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
     .fever-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38e8ff, #ffb020, #fb7185); }
     .buff-picker {
-      position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
+      position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%);
       display: none; gap: 5px; z-index: 10; max-width: calc(100% - 16px);
       background: rgba(8, 14, 28, 0.94); border: 1px solid rgba(250, 204, 21, 0.75);
       padding: 5px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
@@ -1887,7 +1887,6 @@
             }
           }
         } else if (state.seizeWarnTimer > 0 && state.drag) {
-          // Mantiene il countdown visibile durante il drag, ma non scatta finché non rilasci
           parkCountdownEl.textContent = "⚠️ SEQUESTRO " + Math.max(0.1, state.seizeWarnTimer).toFixed(1) + "s";
           parkCountdownEl.classList.add("show");
         }
