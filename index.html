@@ -476,9 +476,9 @@
     <div class="modal">
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
-        <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
+        <div><strong>🎯 Bocche di fuoco (cap dinamico):</strong> partono da 6 e scendono di 1 per ogni modulo in PARK (5/5, 4/4, 3/3, min 1/1).</div>
         <div><strong>⏹️ Griglia 7x4 piena:</strong> il timer dei 5s si ferma e la barra resta piena; non entrano nuove carte in PARK.</div>
-        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un solo cannone per volta va in PARK ogni 5s e resta bloccato finché non liberi spazio o lo trascini tu.</div>
+        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un cannone va in PARK e la griglia viene compattata senza buchi centrali; rientra solo su azione manuale.</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
@@ -531,6 +531,7 @@
       const GRID_ROWS = 4;
       const GRID_SIZE = GRID_COLS * GRID_ROWS;
       const MAX_ACTIVE_CANNONS = 6;
+      const MIN_ACTIVE_CANNONS = 1;
       const SEIZE_INTERVAL = 5.0;
 
       const TYPES = {
@@ -557,9 +558,9 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "A griglia piena un cannone alla volta va in PARK ogni 5s e resta bloccato finché non agisci tu.",
+        reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (6/6 → 5/5 → 4/4) senza buchi centrali.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
-        cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
+        cannonCap: "Il tetto dei cannoni attivi si adatta ai moduli in PARK; gli altri restano per merge e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
         prismatic: "Asteroide prismatico: se lo abbatti rilascia schegge che colpiscono gli altri.",
         combo: "Catena di fusioni: a x3 il prossimo modulo parte con 2X."
@@ -843,7 +844,7 @@
         if (coachState.muted || state.gameOver) return;
         if (hasAnyMerge()) { triggerCoach("merge"); return; }
         if (synergySvg.querySelector("line")) { triggerCoach("synergy"); return; }
-        if (getGridModuleCount() > MAX_ACTIVE_CANNONS) { triggerCoach("cannonCap"); return; }
+        if (getGridModuleCount() > getEffectiveCannonCap()) { triggerCoach("cannonCap"); return; }
         if (isGridFull()) { triggerCoach("reserve"); return; }
         if (state.energy < 10 && getGridModuleCount() >= 3) { triggerCoach("recycle"); }
       }
@@ -1062,9 +1063,23 @@
         return getGridModuleCount() >= GRID_SIZE;
       }
 
-      function getModulePower(mod) {
-        if (!mod) return -1;
-        return mod.tier * 100 + (mod.rare ? 20 : 0) + (mod.overclock ? 10 : 0);
+      function getParkedCount() {
+        let n = 0;
+        for (let i = 0; i < state.reserve.length; i++) {
+          if (state.reserve[i]) n++;
+        }
+        return n;
+      }
+
+      function getEffectiveCannonCap() {
+        return Math.max(MIN_ACTIVE_CANNONS, MAX_ACTIVE_CANNONS - getParkedCount());
+      }
+
+      function compactGridEnd() {
+        const packed = state.grid.filter(Boolean);
+        for (let i = 0; i < GRID_SIZE; i++) {
+          state.grid[i] = packed[i] || null;
+        }
       }
 
       function findFirstFreeParkSlot() {
@@ -1157,46 +1172,6 @@
         return true;
       }
 
-      function replaceWeakSeizedWithStrongerCannons() {
-        if (state.seizeAnimating) return false;
-        syncSeizedSlotsMetadata();
-        let changed = false;
-
-        for (let r = 0; r < state.reserve.length; r++) {
-          const parked = state.reserve[r];
-          if (!parked) continue;
-          const parkedPower = getModulePower(parked);
-
-          let bestGridIdx = -1;
-          let bestPower = parkedPower;
-          for (let g = 0; g < GRID_SIZE; g++) {
-            const gm = state.grid[g];
-            if (!gm) continue;
-            const p = getModulePower(gm);
-            if (p > bestPower) {
-              bestPower = p;
-              bestGridIdx = g;
-            }
-          }
-
-          if (bestGridIdx !== -1) {
-            const stronger = state.grid[bestGridIdx];
-            state.grid[bestGridIdx] = parked;
-            state.reserve[r] = stronger;
-            state.seizedSlots[r] = { mod: stronger, originGridIdx: bestGridIdx, locked: true };
-            changed = true;
-          }
-        }
-
-        if (changed) {
-          playRecallUpSound();
-          showToast("⬆️ Cannoni potenziati! Prendono il posto dei bloccati");
-          renderBoard();
-          renderHud();
-        }
-        return changed;
-      }
-
       function seizeOneCannonIntoPark() {
         if (state.seizeAnimating || state.gameOver) return;
         const rIdx = findFirstFreeParkSlot();
@@ -1224,7 +1199,9 @@
             state.reserve[rIdx] = mod;
             state.seizedSlots[rIdx] = { mod: mod, originGridIdx: gIdx, locked: true };
             state.grid[gIdx] = null;
-            showToast("⛔ Cannone T" + mod.tier + " sequestrato in PARK");
+            compactGridEnd();
+            const cap = getEffectiveCannonCap();
+            showToast("⛔ Cannone T" + mod.tier + " in PARK · Cannoni " + cap + "/" + cap);
           }
           state.seizeAnimating = false;
           renderBoard();
@@ -1717,7 +1694,7 @@
           if (oDiff !== 0) return oDiff;
           return a.idx - b.idx;
         });
-        return list.slice(0, MAX_ACTIVE_CANNONS);
+        return list.slice(0, getEffectiveCannonCap());
       }
 
       function isEnemyReadyToBeHit(e) {
@@ -2532,8 +2509,9 @@
 
         const gridCount = getGridModuleCount();
         const gridFull = gridCount >= GRID_SIZE;
-        const activeCount = Math.min(MAX_ACTIVE_CANNONS, gridCount);
-        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + MAX_ACTIVE_CANNONS + " (" + gridCount + "/28 griglia)";
+        const cap = getEffectiveCannonCap();
+        const activeCount = Math.min(cap, gridCount);
+        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + cap + " (" + gridCount + "/28 griglia)";
 
         const comboEl = document.getElementById("comboBadge");
         comboEl.classList.toggle("show", state.combo >= 2);
