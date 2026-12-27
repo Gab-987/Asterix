@@ -133,13 +133,22 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px 9px;
       display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
     }
+    .spawn-bar-wrap.full {
+      border-color: rgba(255, 176, 32, 0.75);
+      box-shadow: 0 0 12px rgba(255, 176, 32, 0.22);
+    }
     .spawn-top { display: flex; justify-content: space-between; gap: 6px; font-size: 9.5px; color: var(--muted); }
     .spawn-top .due { color: #fde047; font-weight: 800; }
+    .spawn-top .paused { color: #ffb020; font-weight: 900; }
     .progress { height: 4px; background: #070d1a; border-radius: 999px; overflow: hidden; }
     .progress > div {
       height: 100%; width: 0%;
       background: linear-gradient(90deg, var(--cyan), var(--violet), var(--amber));
       box-shadow: 0 0 10px rgba(56, 232, 255, 0.6);
+    }
+    .progress.full > div {
+      background: linear-gradient(90deg, #ffb020, #fde047, #fb7185);
+      box-shadow: 0 0 12px rgba(255, 176, 32, 0.75);
     }
     .coach-tip {
       display: none; align-items: center; gap: 7px; flex-shrink: 0;
@@ -434,12 +443,12 @@
         <button class="buff-chip" data-buff="shield" type="button">🛡️ Scudo (12s)</button>
       </div>
     </div>
-    <div class="spawn-bar-wrap">
+    <div class="spawn-bar-wrap" id="spawnBarWrap">
       <div class="spawn-top">
         <span id="spawnLabel">✨ Dorato 0/8 · 🎁 0/25 kill</span>
         <strong id="spawnTimer">5.0s</strong>
       </div>
-      <div class="progress"><div id="spawnBar"></div></div>
+      <div class="progress" id="spawnProgress"><div id="spawnBar"></div></div>
     </div>
     <div class="coach-tip" id="coachTip" role="status" aria-live="polite">
       <span class="coach-text" id="coachText"></span>
@@ -468,8 +477,8 @@
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
-        <div><strong>🔗 Linee in griglia:</strong> collegano solo moduli adiacenti fondibili (stesso tipo e tier); la sinergia di tipo resta attiva comunque.</div>
-        <div><strong>📦 PARK pieno (3/3):</strong> avviso di 3s; se ci sono cannoni attivi più forti, scendono fisicamente dal posto di tiro in PARK. Liberando PARK risalgono!</div>
+        <div><strong>⏹️ Griglia 7x4 piena:</strong> il timer dei 5s si ferma e la barra resta piena; non entrano nuove carte in PARK.</div>
+        <div><strong>📦 PARK per sequestro:</strong> dopo qualche secondo di griglia piena, i cannoni in uso volano in PARK e smettono di sparare. Liberando PARK tornano al posto di tiro!</div>
         <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
         <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
@@ -548,7 +557,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "Se PARK resta pieno (3/3), parte un conto alla rovescia di 3s che sequestra i cannoni top.",
+        reserve: "A griglia 7x4 piena il timer si ferma e, dopo 3s, i cannoni in uso vanno in PARK.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -835,7 +844,7 @@
         if (hasAnyMerge()) { triggerCoach("merge"); return; }
         if (synergySvg.querySelector("line")) { triggerCoach("synergy"); return; }
         if (getGridModuleCount() > MAX_ACTIVE_CANNONS) { triggerCoach("cannonCap"); return; }
-        if (getGridModuleCount() >= 6) { triggerCoach("reserve"); return; }
+        if (isGridFull()) { triggerCoach("reserve"); return; }
         if (state.energy < 10 && getGridModuleCount() >= 3) { triggerCoach("recycle"); }
       }
 
@@ -1043,32 +1052,24 @@
         }, 440);
       }
 
-      function getTopActiveCannonEntries(count) {
-        const cannons = getActiveCannons();
-        return cannons.slice(0, count);
+      function isGridFull() {
+        return getGridModuleCount() >= GRID_SIZE;
       }
 
-      function getReserveMinScore() {
-        let minScore = Infinity;
-        for (let r = 0; r < state.reserve.length; r++) {
-          const m = state.reserve[r];
-          if (!m) return -1;
-          const s = m.tier * 10 + (m.rare ? 5 : 0);
-          if (s < minScore) minScore = s;
-        }
-        return minScore;
+      function getTopActiveCannonEntries(count) {
+        return getActiveCannons().slice(0, count);
+      }
+
+      function hasAnySeizedInPark() {
+        return state.seizedSlots.some(Boolean);
       }
 
       function canArmParkSeize() {
         if (state.seizeAnimating || state.gameOver) return false;
-        const full = state.reserve.every(Boolean);
-        if (!full) return false;
-        const cannons = getActiveCannons();
-        if (!cannons.length) return false;
-        const minRes = getReserveMinScore();
-        const topCannon = cannons[0].mod;
-        const topScore = topCannon.tier * 10 + (topCannon.rare ? 5 : 0);
-        return topScore > minRes;
+        if (!isGridFull()) return false;
+        if (hasAnySeizedInPark()) return false;
+        if (!state.reserve.every(function (x) { return x === null; })) return false;
+        return getActiveCannons().length > 0;
       }
 
       function cancelSeizeWarning() {
@@ -1090,20 +1091,19 @@
         cancelSeizeWarning();
         clearDrag();
         playSeizeDownSound();
-        showToast("⛔ PARK PIENO! Cannoni top sequestrati");
+        showToast("⛔ Griglia piena! Cannoni in uso sequestrati in PARK");
 
         const slots = document.querySelectorAll(".reserve-slot");
         const captured = [];
 
         for (let k = 0; k < topCannons.length; k++) {
           const entry = topCannons[k];
+          if (state.reserve[k] !== null) continue;
           const mod = entry.mod;
-          const prevRes = state.reserve[k];
-          if (!mod || !prevRes) continue;
           const cannonSlotIdx = cannons.findIndex(function (c) { return c.idx === entry.idx; });
           const fr = getCannonScreenRect(cannonSlotIdx >= 0 ? cannonSlotIdx : k, cannons.length);
           const tr = slots[k].getBoundingClientRect();
-          captured.push({ gIdx: entry.idx, rIdx: k, mod: mod, prevRes: prevRes, fr: fr, tr: tr });
+          captured.push({ gIdx: entry.idx, rIdx: k, mod: mod, fr: fr, tr: tr });
         }
 
         for (let k = 0; k < captured.length; k++) {
@@ -1116,11 +1116,10 @@
             const item = captured[k];
             state.seizedSlots[item.rIdx] = {
               mod: item.mod,
-              replacedMod: item.prevRes,
               originGridIdx: item.gIdx
             };
             state.reserve[item.rIdx] = item.mod;
-            state.grid[item.gIdx] = item.prevRes;
+            state.grid[item.gIdx] = null;
           }
           state.seizeArmed = false;
           state.seizeAnimating = false;
@@ -1131,11 +1130,7 @@
 
       function recallSeizedModulesIfSpace() {
         if (state.seizeAnimating) return;
-        const hasSeized = state.seizedSlots.some(Boolean);
-        if (!hasSeized) return;
-
-        const freeReserveCount = state.reserve.filter(function (x) { return x === null; }).length;
-        if (freeReserveCount === 0) return;
+        if (!hasAnySeizedInPark()) return;
 
         const slots = document.querySelectorAll(".reserve-slot");
         const recalls = [];
@@ -1163,7 +1158,7 @@
 
         state.seizeAnimating = true;
         playRecallUpSound();
-        showToast("⬆️ Spazio libero! Cannoni tornano a sparare");
+        showToast("⬆️ Spazio libero! Cannoni tornano al posto di tiro");
 
         const currentCannons = getActiveCannons();
         const totalAfter = Math.min(MAX_ACTIVE_CANNONS, currentCannons.length + recalls.length);
@@ -1184,6 +1179,7 @@
             }
             state.seizedSlots[item.rIdx] = null;
           }
+          state.seizeArmed = true;
           state.seizeAnimating = false;
           renderBoard();
           renderHud();
@@ -1328,18 +1324,20 @@
         state.texts.push({ x: x, y: y, text: text, color: color, life: 0.85 });
       }
 
-      function addModuleSafe(mod) {
+      function addModuleSafe(mod, allowParkFallback) {
         const idx = state.grid.findIndex(function (x) { return x === null; });
-        if (idx !== -1) { state.grid[idx] = mod; renderBoard(); return; }
-        const rIdx = state.reserve.findIndex(function (x) { return x === null; });
-        if (rIdx !== -1) {
-          state.reserve[rIdx] = mod;
-          state.seizeArmed = true;
-          renderBoard();
-          return;
+        if (idx !== -1) { state.grid[idx] = mod; renderBoard(); return true; }
+        if (allowParkFallback) {
+          const rIdx = state.reserve.findIndex(function (x) { return x === null; });
+          if (rIdx !== -1) {
+            state.reserve[rIdx] = mod;
+            renderBoard();
+            return true;
+          }
         }
         state.energy += 8;
         renderHud();
+        return false;
       }
 
       function hasAnyMerge() {
@@ -1577,7 +1575,6 @@
           dstArr[target.index] = mod;
           getArr(source)[index] = null;
           if (source === "reserve") state.seizedSlots[index] = null;
-          if (target.kind === "reserve") state.seizeArmed = true;
           playTone(440, 0.06, "sine", 0.05);
           renderBoard();
           if (source === "reserve") recallSeizedModulesIfSpace();
@@ -1867,19 +1864,20 @@
         state.runElapsed += dt;
         computeTension();
 
-        if (!state.reserve.every(Boolean)) {
-          state.seizeArmed = true;
-          if (state.seizeWarnTimer > 0) {
-            cancelSeizeWarning();
-            renderBoard();
-          }
-          recallSeizedModulesIfSpace();
+        const gridFull = isGridFull();
+        if (hasAnySeizedInPark() && state.reserve.every(function (x) { return x === null; })) {
+          state.seizedSlots = [null, null, null];
+        }
+
+        if (!gridFull && state.seizeWarnTimer > 0) {
+          cancelSeizeWarning();
+          renderBoard();
         } else if (state.seizeArmed && canArmParkSeize() && !state.drag) {
           if (state.seizeWarnTimer <= 0) {
             state.seizeWarnTimer = SEIZE_WARN_DURATION;
             state.seizeWarnTick = 3;
             playTone(540, 0.1, "triangle", 0.05);
-            showToast("⚠️ PARK pieno! Sequestro cannoni tra 3.0s");
+            showToast("⚠️ Griglia piena! Sequestro cannoni tra 3.0s");
             renderBoard();
           } else {
             state.seizeWarnTimer -= dt;
@@ -1959,8 +1957,13 @@
         if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
 
         const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
-        state.spawnTimer += dt;
-        if (state.spawnTimer >= effSpawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
+        if (!gridFull) {
+          state.spawnTimer += dt;
+          if (state.spawnTimer >= effSpawnInterval) {
+            state.spawnTimer = 0;
+            addModuleSafe(createModule(1), false);
+          }
+        }
 
         state.repairRollTimer -= dt;
         if (state.repairRollTimer <= 0) {
@@ -2080,9 +2083,9 @@
               if (state.kills >= state.nextGiftKills) {
                 state.nextGiftKills += 25;
                 state.energy += 15;
-                addModuleSafe(createModule(2, true));
+                const added = addModuleSafe(createModule(2, true), false);
                 playTriumphFanfare();
-                showToast("🎁 25 kill! +15⚡ & Modulo Dorato");
+                showToast(added ? "🎁 25 kill! +15⚡ & Modulo Dorato" : "🎁 25 kill! +15⚡ (griglia piena)");
               }
               saveBest();
               for (let k = 0; k < 8; k++) state.particles.push({ x: e.x, y: e.y, life: 0.4, color: e.sides === 6 ? "#fb7185" : "#38e8ff" });
@@ -2479,8 +2482,9 @@
         document.getElementById("feverFill").style.width = Math.min(100, Math.max(0, state.fever)) + "%";
 
         const gridCount = getGridModuleCount();
+        const gridFull = gridCount >= GRID_SIZE;
         const activeCount = Math.min(MAX_ACTIVE_CANNONS, gridCount);
-        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + MAX_ACTIVE_CANNONS + (gridCount > MAX_ACTIVE_CANNONS ? " (" + gridCount + " griglia)" : "");
+        document.getElementById("cannonsBadge").textContent = "Cannoni: " + activeCount + "/" + MAX_ACTIVE_CANNONS + " (" + gridCount + "/28 griglia)";
 
         const comboEl = document.getElementById("comboBadge");
         comboEl.classList.toggle("show", state.combo >= 2);
@@ -2503,10 +2507,27 @@
         labelEl.classList.toggle("due", rareStep === state.rareEvery - 1 || giftStep === 24);
 
         const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
-        const rem = Math.max(0, effSpawnInterval - state.spawnTimer);
-        document.getElementById("spawnTimer").textContent = rem.toFixed(1) + "s";
-        document.getElementById("spawnBar").style.width = ((state.spawnTimer / effSpawnInterval) * 100) + "%";
-        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver;
+        const timerEl = document.getElementById("spawnTimer");
+        const barWrapEl = document.getElementById("spawnBarWrap");
+        const progressEl = document.getElementById("spawnProgress");
+        const barEl = document.getElementById("spawnBar");
+
+        if (gridFull) {
+          timerEl.textContent = "PIENO";
+          timerEl.className = "paused";
+          barWrapEl.classList.add("full");
+          progressEl.classList.add("full");
+          barEl.style.width = "100%";
+        } else {
+          const rem = Math.max(0, effSpawnInterval - state.spawnTimer);
+          timerEl.textContent = rem.toFixed(1) + "s";
+          timerEl.className = "";
+          barWrapEl.classList.remove("full");
+          progressEl.classList.remove("full");
+          barEl.style.width = ((state.spawnTimer / effSpawnInterval) * 100) + "%";
+        }
+
+        document.getElementById("btnSpawn").disabled = state.energy < 10 || state.gameOver || gridFull;
       }
 
       document.getElementById("btnRules").addEventListener("click", function () {
@@ -2562,13 +2583,17 @@
 
       document.getElementById("btnSpawn").addEventListener("click", function () {
         if (state.gameOver || state.seizeAnimating) return;
+        if (isGridFull()) {
+          showToast("⏹️ Griglia 7x4 piena!");
+          return;
+        }
         if (state.energy < 10) {
           showToast("⚡ Energia insufficiente (servono 10)");
           playTone(210, 0.09, "sawtooth", 0.04);
           return;
         }
         state.energy -= 10;
-        addModuleSafe(createModule(1));
+        addModuleSafe(createModule(1), false);
         showToast("-10 ⚡ · Nuovo modulo");
         playTone(520, 0.08, "sine", 0.06);
         renderHud();
@@ -2576,6 +2601,10 @@
 
       document.getElementById("btnSurge").addEventListener("click", function () {
         if (state.gameOver || state.seizeAnimating) return;
+        if (isGridFull()) {
+          showToast("⏹️ Griglia 7x4 piena! Fondi o ricicla");
+          return;
+        }
         const freeStall = !hasAnyMerge();
         if (!freeStall && state.energy < 12) {
           showToast("⚡ Energia insufficiente (servono 12)");
@@ -2583,7 +2612,7 @@
           return;
         }
         if (!freeStall) state.energy -= 12;
-        addModuleSafe(createModule(freeStall ? 2 : 1, freeStall));
+        addModuleSafe(createModule(freeStall ? 2 : 1, freeStall), false);
         state.shake = 4;
         showToast(freeStall ? "✨ Stallo! Gratis · Modulo Dorato T2" : "-12 ⚡ · Surge modulo");
         playTone(740, 0.12, "triangle", 0.07);
