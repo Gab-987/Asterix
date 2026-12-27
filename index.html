@@ -44,7 +44,9 @@
     .icon-btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 9px; padding: 4px 6px; font-size: 12.5px; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
+    .icon-btn:active { transform: scale(0.92); }
     .icon-btn.off { opacity: 0.5; border-color: rgba(147, 174, 208, 0.2); }
     .arena-wrap {
       position: relative; flex: 2.6 1 0; min-height: 215px;
@@ -71,7 +73,7 @@
       color: #fde68a; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px;
       pointer-events: none; display: none;
     }
-    .combo-badge.show { display: block; }
+    .combo-badge.show { display: block; animation: popIn 0.25s ease; }
     .active-buffs {
       position: absolute; top: 36px; right: 8px;
       display: flex; flex-direction: column; gap: 4px; pointer-events: none;
@@ -155,20 +157,32 @@
       background: linear-gradient(180deg, rgba(16, 27, 49, 0.9), rgba(8, 14, 26, 0.95));
       border: 1px solid rgba(147, 174, 208, 0.22);
       border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    .cell.drop-ok { border-color: var(--green); box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35); }
-    .cell.drop-merge { border-color: var(--amber); box-shadow: inset 0 0 12px rgba(255, 176, 32, 0.45); }
-    .cell.match-hint { border-color: rgba(255, 176, 32, 0.72); box-shadow: inset 0 0 8px rgba(255, 176, 32, 0.28); }
+    .cell.drop-ok, .reserve-slot.drop-ok {
+      border-color: var(--green);
+      box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35), 0 0 8px rgba(34, 229, 132, 0.22);
+    }
+    .cell.drop-merge, .reserve-slot.drop-merge {
+      border-color: var(--amber);
+      box-shadow: inset 0 0 12px rgba(255, 176, 32, 0.48), 0 0 10px rgba(255, 176, 32, 0.3);
+    }
+    .cell.match-hint, .reserve-slot.match-hint {
+      border-color: rgba(255, 176, 32, 0.78);
+      box-shadow: inset 0 0 9px rgba(255, 176, 32, 0.32);
+    }
+    .cell.merge-flash { animation: mergePulse 0.42s ease; }
     .module {
       width: 94%; height: 94%; border-radius: 7px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; cursor: grab; touch-action: none;
       border: 1px solid rgba(255,255,255,0.34); position: relative;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease;
     }
     .module.rare {
       border: 1.8px solid #fde047;
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.65), 0 4px 12px rgba(0, 0, 0, 0.4);
+      animation: rarePulse 2.4s ease-in-out infinite;
     }
     .module[data-type="laser"] { background: linear-gradient(145deg, #22d3ee, #1d4ed8); }
     .module[data-type="bounce"] { background: linear-gradient(145deg, #c084fc, #db2777); }
@@ -178,6 +192,12 @@
       content: "2x"; position: absolute; top: -3px; right: -3px;
       background: var(--amber); color: #08101c; font-size: 7.5px; font-weight: 900;
       padding: 1px 3px; border-radius: 4px; box-shadow: 0 0 8px rgba(255, 176, 32, 0.8);
+    }
+    .mod-syn {
+      position: absolute; top: -3px; left: -3px;
+      background: rgba(5, 8, 17, 0.92); border: 1px solid rgba(56, 232, 255, 0.7);
+      color: #bae6fd; font-size: 7.5px; font-weight: 900;
+      padding: 0 3px; border-radius: 4px; line-height: 1.25;
     }
     .mod-icon { font-size: clamp(14px, 3.8vw, 19px); line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.45)); }
     .mod-tier {
@@ -191,22 +211,57 @@
     }
     .dock { display: grid; grid-template-columns: repeat(3, 1fr) 0.9fr; gap: 4px; flex-shrink: 0; }
     .reserve-slot {
-      background: var(--panel); border: 1px dashed rgba(147,174,208,0.34);
-      border-radius: 9px; min-height: 36px; display: flex; align-items: center; justify-content: center; padding: 2px;
+      position: relative;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(12, 20, 38, 0.86),
+        rgba(12, 20, 38, 0.86) 6px,
+        rgba(24, 36, 62, 0.55) 6px,
+        rgba(24, 36, 62, 0.55) 12px
+      );
+      border: 1px dashed rgba(147, 174, 208, 0.44);
+      border-radius: 9px; min-height: 40px;
+      display: flex; align-items: center; justify-content: center; padding: 2px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    .reserve-slot .mod-icon { font-size: 16px; }
-    .reserve-slot .mod-tier { font-size: 9.5px; padding: 1px 3.5px; }
+    .reserve-slot::before {
+      content: "PARK";
+      position: absolute; top: 2px; left: 5px;
+      font-size: 7px; font-weight: 800; letter-spacing: 0.07em;
+      color: rgba(147, 174, 208, 0.55); pointer-events: none;
+    }
+    .reserve-slot.has-module::before { opacity: 0.32; }
+    .reserve-slot .module {
+      opacity: 0.84;
+      filter: saturate(0.76) contrast(0.95);
+      box-shadow: inset 0 0 0 1px rgba(147, 174, 208, 0.25);
+    }
+    .reserve-slot .module.rare {
+      animation: none;
+      border-color: rgba(253, 224, 71, 0.6);
+      box-shadow: none;
+    }
+    .reserve-slot .module.overclock::after { display: none; }
+    .reserve-slot .mod-icon { font-size: 15px; }
+    .reserve-slot .mod-tier { font-size: 9px; padding: 1px 3.5px; }
     .trash {
       background: rgba(255,77,109,0.14); border: 1px solid rgba(255,77,109,0.5);
       border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 9px; color: #ffadc0; gap: 1px;
+      transition: transform 0.12s ease, background 0.14s ease;
     }
-    .trash.active { background: rgba(255,77,109,0.36); box-shadow: 0 0 14px rgba(255, 77, 109, 0.45); }
+    .trash.active {
+      background: rgba(255,77,109,0.38);
+      transform: scale(1.04);
+      box-shadow: 0 0 16px rgba(255, 77, 109, 0.5);
+    }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 10px; padding: 7px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+      transition: transform 0.1s ease;
     }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn.primary {
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
       box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
@@ -217,7 +272,8 @@
     .btn:disabled { opacity: 0.45; }
     .drag-ghost {
       position: fixed; width: 62px; height: 62px; pointer-events: none; z-index: 999;
-      transform: translate(-50%, -50%) scale(1.14);
+      transform: translate(-50%, -50%) scale(1.16);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
     }
     .drag-ghost .mod-icon { font-size: 26px; }
     .drag-ghost .mod-tier { font-size: 12px; padding: 2px 5px; }
@@ -264,6 +320,19 @@
     .lb-meta strong { display: block; color: var(--cyan); font-size: 12px; }
     .lb-meta small { color: var(--muted); font-size: 10px; }
     .saved-msg { font-size: 11px; color: var(--green); min-height: 15px; word-break: break-word; }
+
+    @keyframes rarePulse {
+      0%, 100% { box-shadow: 0 0 10px rgba(250, 204, 21, 0.45), 0 4px 12px rgba(0, 0, 0, 0.4); }
+      50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 4px 12px rgba(0, 0, 0, 0.4); }
+    }
+    @keyframes mergePulse {
+      0% { transform: scale(1.18); box-shadow: inset 0 0 22px rgba(255, 176, 32, 0.9); }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+    @keyframes popIn {
+      from { transform: scale(0.84); opacity: 0.3; }
+      to { transform: scale(1); opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -326,6 +395,7 @@
       <h2>🎁 Come funzionano i regali</h2>
       <div class="rules-list">
         <div><strong>🎯 Bocche di fuoco (max 6):</strong> sparano i moduli migliori per tier/rarità; gli altri restano in griglia per merge e sinergie.</div>
+        <div><strong>📦 Riserva PARK (3 slot):</strong> parcheggio offline; non spara e non fa sinergia finché non torna in griglia.</div>
         <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
         <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
         <div><strong>🔧 Capsula Riparazione (rara):</strong> toccala nell'arena per riparare lo scafo (+18 HP).</div>
@@ -397,7 +467,7 @@
       const COACH_MESSAGES = {
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Linee attive: moduli dello stesso tipo vicini si potenziano a vicenda.",
-        reserve: "Le 3 caselle tratteggiate in basso sono una riserva temporanea per liberare spazio.",
+        reserve: "Le 3 caselle PARK in basso sono una riserva offline per liberare spazio.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
         cannonCap: "Sparano i 6 moduli migliori: gli altri restano utili per fusioni e sinergie.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
@@ -953,7 +1023,9 @@
         const el = document.createElement("div");
         el.className = "module" + (mod.overclock ? " overclock" : "") + (mod.rare ? " rare" : "");
         el.dataset.type = mod.type;
-        el.innerHTML = '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
+        const syn = source === "grid" ? getSynergyCount(index) : 0;
+        const synBadge = syn > 0 ? '<div class="mod-syn">×' + (syn + 1) + '</div>' : "";
+        el.innerHTML = synBadge + '<div class="mod-icon">' + TYPES[mod.type].icon + '</div><div class="mod-tier">T' + mod.tier + '</div>';
         el.addEventListener("pointerdown", function (e) { startDrag(e, mod, source, index); });
         return el;
       }
@@ -995,29 +1067,55 @@
             if (b && a.type === b.type) {
               const ra = cells[i].getBoundingClientRect();
               const rb = cells[j].getBoundingClientRect();
+              const x1 = ra.left + ra.width / 2 - rect.left;
+              const y1 = ra.top + ra.height / 2 - rect.top;
+              const x2 = rb.left + rb.width / 2 - rect.left;
+              const y2 = rb.top + rb.height / 2 - rect.top;
               const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-              line.setAttribute("x1", String(ra.left + ra.width / 2 - rect.left));
-              line.setAttribute("y1", String(ra.top + ra.height / 2 - rect.top));
-              line.setAttribute("x2", String(rb.left + rb.width / 2 - rect.left));
-              line.setAttribute("y2", String(rb.top + rb.height / 2 - rect.top));
+              line.setAttribute("x1", String(x1));
+              line.setAttribute("y1", String(y1));
+              line.setAttribute("x2", String(x2));
+              line.setAttribute("y2", String(y2));
               line.setAttribute("stroke", TYPES[a.type].color);
               line.setAttribute("stroke-width", "3.2");
               line.setAttribute("stroke-opacity", "0.85");
               synergySvg.appendChild(line);
+
+              const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+              dot.setAttribute("cx", String((x1 + x2) / 2));
+              dot.setAttribute("cy", String((y1 + y2) / 2));
+              dot.setAttribute("r", "2.6");
+              dot.setAttribute("fill", "#ffffff");
+              dot.setAttribute("fill-opacity", "0.9");
+              synergySvg.appendChild(dot);
             }
           }
         }
       }
 
-      function renderBoard() {
+      function renderBoard(flashIdx, flashSource) {
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
           cell.innerHTML = "";
           cell.classList.remove("drop-ok", "drop-merge", "match-hint");
           if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
+          if (flashSource === "grid" && flashIdx === i) {
+            cell.classList.remove("merge-flash");
+            void cell.offsetWidth;
+            cell.classList.add("merge-flash");
+          }
         });
         document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
           slot.innerHTML = "";
-          if (state.reserve[i]) slot.appendChild(makeModuleEl(state.reserve[i], "reserve", i));
+          slot.classList.remove("drop-ok", "drop-merge", "match-hint", "has-module");
+          if (state.reserve[i]) {
+            slot.classList.add("has-module");
+            slot.appendChild(makeModuleEl(state.reserve[i], "reserve", i));
+          }
+          if (flashSource === "reserve" && flashIdx === i) {
+            slot.classList.remove("merge-flash");
+            void slot.offsetWidth;
+            slot.classList.add("merge-flash");
+          }
         });
         requestAnimationFrame(renderSynergies);
       }
@@ -1026,6 +1124,7 @@
         if (state.drag && state.drag.ghost) state.drag.ghost.remove();
         trashEl.classList.remove("active");
         gridEl.querySelectorAll(".cell").forEach(function (c) { c.classList.remove("drop-ok", "drop-merge", "match-hint"); });
+        document.querySelectorAll(".reserve-slot").forEach(function (s) { s.classList.remove("drop-ok", "drop-merge", "match-hint"); });
         state.drag = null;
       }
 
@@ -1046,6 +1145,12 @@
           const ex = state.grid[i];
           if (ex && ex.type === mod.type && ex.tier === mod.tier && !(source === "grid" && index === i)) {
             cell.classList.add("match-hint");
+          }
+        });
+        document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
+          const ex = state.reserve[i];
+          if (ex && ex.type === mod.type && ex.tier === mod.tier && !(source === "reserve" && index === i)) {
+            slot.classList.add("match-hint");
           }
         });
       }
@@ -1082,6 +1187,16 @@
             }
           }
         });
+        document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
+          slot.classList.remove("drop-ok", "drop-merge");
+          if (target && target.kind === "reserve" && target.index === i) {
+            const ex = state.reserve[i];
+            if (!ex) slot.classList.add("drop-ok");
+            else if (ex.type === state.drag.mod.type && ex.tier === state.drag.mod.tier && !(state.drag.source === "reserve" && state.drag.index === i)) {
+              slot.classList.add("drop-merge");
+            }
+          }
+        });
       });
 
       function finishDrag(e) {
@@ -1108,6 +1223,7 @@
           dstArr[target.index] = mod;
           getArr(source)[index] = null;
           playTone(440, 0.06, "sine", 0.05);
+          renderBoard();
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
           const nextTier = Math.min(8, dstMod.tier + 1);
           const isRare = dstMod.rare || mod.rare || nextTier >= 4;
@@ -1140,11 +1256,12 @@
             playTone(620 + state.combo * 45, 0.14, "triangle", 0.08);
           }
           spawnText(canvas.width * 0.5, canvas.height * 0.55, "MERGE T" + nextTier + (state.combo > 1 ? " x" + state.combo : ""), "#ffb020");
+          renderBoard(target.index, target.kind);
         } else {
           dstArr[target.index] = mod;
           getArr(source)[index] = dstMod;
+          renderBoard();
         }
-        renderBoard();
         renderHud();
       }
       window.addEventListener("pointerup", finishDrag);
@@ -1341,6 +1458,8 @@
               state.projectiles.push({
                 x: pos.x,
                 y: pos.y - 10,
+                px: pos.x,
+                py: pos.y - 10,
                 vx: Math.cos(ang + sp) * 265,
                 vy: Math.sin(ang + sp) * 265,
                 dmg: mod.tier * 9 * rareMult,
@@ -1464,6 +1583,8 @@
 
         for (let i = 0; i < state.projectiles.length; i++) {
           const p = state.projectiles[i];
+          p.px = p.x;
+          p.py = p.y;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
           if (p.x < 8 || p.x > canvas.width - 8) { p.vx *= -1; p.bounces--; }
@@ -1715,6 +1836,16 @@
         const visualR = baseR * (0.58 + 0.42 * hpRatio);
         e.r = visualR;
 
+        if (e.y > canvas.height * 0.72) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(251, 113, 133, " + (0.28 + 0.25 * Math.sin(state.time * 10)) + ")";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, visualR + 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         if (e.prismatic) {
           const hueShift = (state.time * 160) % 360;
           ctx.save();
@@ -1860,7 +1991,13 @@
         }
         for (let i = 0; i < state.projectiles.length; i++) {
           const p = state.projectiles[i];
-          ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color;
+          ctx.save();
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = 0.42;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color;
           ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         }
         for (let i = 0; i < state.shards.length; i++) {
