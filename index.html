@@ -321,9 +321,30 @@
       transform: scale(0.985);
       box-shadow: 0 0 18px rgba(236, 72, 153, 0.65);
     }
-    .btn.catalyst { background: linear-gradient(135deg, #ec4899, #f59e0b); color: #070b14; border: none; }
+    .btn.catalyst {
+      background: rgba(24, 20, 42, 0.94);
+      color: #ffffff;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      overflow: hidden;
+    }
+    .btn.catalyst > * { position: relative; z-index: 2; }
+    .catalyst-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #ec4899, #f59e0b, #fde047);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+      z-index: 1;
+      pointer-events: none;
+      transition: none;
+    }
+    .btn.catalyst.ready {
+      color: #070b14;
+      border-color: #fde047;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+    }
     .btn.gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #070b14; border: none; }
-    .btn:disabled { opacity: 0.42; }
+    .btn:disabled { opacity: 0.48; }
     .score-shock-fly {
       position: fixed; left: 0; top: 0; z-index: 1200; pointer-events: none;
       font-weight: 950; font-variant-numeric: tabular-nums;
@@ -432,7 +453,7 @@
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (30s · -1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni premuto finché si riempie; toglie metà dei pezzi più piccoli e dimezza i punti.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
+        <div><strong>4. 🧬 T-1 (30s):</strong> si carica in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> butti un pezzo e perdi il 10% di energia.</div>
         <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, classifica, musica e suoni.</div>
       </div>
@@ -502,7 +523,10 @@
         <span class="shock-fill" id="shockFill"></span>
         <span id="btnShockLabel">3. Shock · Tieni 2s (-1/2 score)</span>
       </button>
-      <button class="btn catalyst" id="btnCatalyst" type="button">4. 🧬 T-1</button>
+      <button class="btn catalyst" id="btnCatalyst" type="button">
+        <span class="catalyst-fill" id="catalystFill"></span>
+        <span id="btnCatalystLabel">4. 🧬 T-1 (30s)</span>
+      </button>
     </div>
   </div>
 
@@ -516,7 +540,7 @@
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (30s · -1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato; si ricarica ogni 30 secondi.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni pigiato finché si riempie tutto il pulsante; rimuove metà dei pezzi più piccoli e dimezza i punti.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
+        <div><strong>4. 🧬 T-1 (30s):</strong> si carica da sinistra a destra in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> elimina un pezzo e toglie il 10% di energia.</div>
         <div><strong>🅿️ PARK &amp; 💚 Scafo:</strong> sequestra cannoni a griglia piena (15s + 5s); nave +1 ogni 20s + 🔧.</div>
       </div>
@@ -574,6 +598,7 @@
       const SHOCK_COST = 20;
       const SHOCK_HOLD_DURATION = 2.0;
       const SURGE_COOLDOWN = 30.0;
+      const CATALYST_COOLDOWN = 30.0;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff", hue: 192 },
@@ -745,7 +770,9 @@
         valueZoomAnim: false,
         shockHolding: false,
         shockHoldElapsed: 0,
-        surgeCooldown: 0
+        surgeCooldown: 0,
+        catalystCharge: 0,
+        catalystReady: false
       };
 
       const appRootEl = document.getElementById("appRoot");
@@ -761,6 +788,9 @@
       const btnShockEl = document.getElementById("btnShock");
       const shockFillEl = document.getElementById("shockFill");
       const btnShockLabelEl = document.getElementById("btnShockLabel");
+      const btnCatalystEl = document.getElementById("btnCatalyst");
+      const catalystFillEl = document.getElementById("catalystFill");
+      const btnCatalystLabelEl = document.getElementById("btnCatalystLabel");
       const canvas = document.getElementById("arena");
       const ctx = canvas ? canvas.getContext("2d") : null;
 
@@ -1401,6 +1431,13 @@
         if (state.surgeCooldown > 0) {
           state.surgeCooldown = Math.max(0, state.surgeCooldown - dt);
         }
+        if (!state.catalystReady) {
+          state.catalystCharge = Math.min(CATALYST_COOLDOWN, state.catalystCharge + dt);
+          if (state.catalystCharge >= CATALYST_COOLDOWN) {
+            state.catalystReady = true;
+            showToast("🧬 Jolly T-1 pronto!", "gold");
+          }
+        }
 
         state.hullRegenTimer += dt;
         if (state.hullRegenTimer >= HULL_REGEN_INTERVAL) {
@@ -1627,9 +1664,14 @@
         const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
         document.getElementById("spawnTimer").textContent = gridFull ? "PIENO" : Math.max(0, effSpawnInterval - state.spawnTimer).toFixed(1) + "s";
         document.getElementById("spawnBar").style.width = gridFull ? "100%" : ((state.spawnTimer / effSpawnInterval) * 100) + "%";
-        const catCost = getCatalystCost(), catBtn = document.getElementById("btnCatalyst");
-        catBtn.textContent = "4. 🧬 T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1) + " (" + catCost + "⚡)";
-        catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
+        const catCost = getCatalystCost(), catTierLabel = "T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1);
+        const catPct = Math.min(100, Math.max(0, (state.catalystCharge / CATALYST_COOLDOWN) * 100));
+        if (catalystFillEl) catalystFillEl.style.width = (state.catalystReady ? 100 : catPct).toFixed(1) + "%";
+        btnCatalystEl.classList.toggle("ready", state.catalystReady);
+        btnCatalystLabelEl.textContent = state.catalystReady
+          ? "4. 🧬 " + catTierLabel + " (" + catCost + "⚡)"
+          : "4. 🧬 " + catTierLabel + " (" + Math.ceil(Math.max(0, CATALYST_COOLDOWN - state.catalystCharge)) + "s)";
+        btnCatalystEl.disabled = state.introOpen || state.gameOver || gridFull || !state.catalystReady || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
         const surgeBtn = document.getElementById("btnSurge");
         const surgeReady = !(state.introOpen || state.energy < 1 || state.gameOver || gridFull || state.surgeCooldown > 0);
@@ -1715,9 +1757,16 @@
           cancelShockHold(true);
         }
       });
-      document.getElementById("btnCatalyst").addEventListener("click", function () {
+      btnCatalystEl.addEventListener("click", function () {
         const cost = getCatalystCost();
-        if (state.energy >= cost && !isGridFull()) { state.energy -= cost; addModuleSafe(createModule(Math.max(1, getHighestGridTier() - 1), false, true)); renderHud(); }
+        if (state.catalystReady && state.energy >= cost && !isGridFull()) {
+          state.energy -= cost;
+          state.catalystCharge = 0;
+          state.catalystReady = false;
+          if (catalystFillEl) catalystFillEl.style.width = "0%";
+          addModuleSafe(createModule(Math.max(1, getHighestGridTier() - 1), false, true));
+          renderHud();
+        }
       });
       document.getElementById("btnMusic").addEventListener("click", function (e) { state.music = !state.music; e.currentTarget.classList.toggle("off", !state.music); });
       document.getElementById("btnSound").addEventListener("click", function (e) { state.sound = !state.sound; e.currentTarget.classList.toggle("off", !state.sound); });
@@ -1726,6 +1775,9 @@
       function resetGame() {
         cancelShockHold(false);
         state.surgeCooldown = 0;
+        state.catalystCharge = 0;
+        state.catalystReady = false;
+        if (catalystFillEl) catalystFillEl.style.width = "0%";
         state.runElapsed = 0;
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
