@@ -591,6 +591,7 @@
         <div><strong>🚀 Evoluzioni cannoni:</strong> T3+ alette e canne multiple, T5+ corona orbitante, T7+ nucleo Apex, T9+ anello d'energia infinito.</div>
         <div><strong>📈 Tier infinito:</strong> nessun limite T12; le carte salgono con l'ondata e con i merge (anche critici e Jolly).</div>
         <div><strong>💥 Shock:</strong> elimina la metà più bassa delle carte in griglia e dimezza il punteggio con esplosione.</div>
+        <div><strong>💚 Rigenerazione:</strong> ogni 20 secondi lo scafo recupera +1 punto.</div>
         <div><strong>🗑️ Ricicla a pagamento:</strong> costa un po' di energia per liberare subito una casella.</div>
         <div><strong>🃏 Jolly Risonante:</strong> si fonde con qualsiasi carta dello stesso tipo (anche di tier diverso).</div>
       </div>
@@ -642,6 +643,7 @@
       const MAX_ACTIVE_CANNONS = 6;
       const MIN_ACTIVE_CANNONS = 1;
       const SEIZE_INTERVAL = 5.0;
+      const HULL_REGEN_INTERVAL = 20.0;
       const SHOCK_COST = 20;
 
       const TYPES = {
@@ -808,7 +810,7 @@
         reserve: [null, null, null],
         seizedSlots: [null, null, null],
         seizeTimer: 0, seizeLastInt: 5, seizeAnimating: false, recallCooldown: 0,
-        hp: 100, maxHp: 100, energy: 25, score: 0, best: loadBest(),
+        hp: 100, maxHp: 100, hullRegenTimer: 0, energy: 25, score: 0, best: loadBest(),
         wave: 1, waveTimer: 0, runElapsed: 0, prismTimer: 55, prismInterval: 150,
         repairRollTimer: 24, repairPickups: [],
         spawnTimer: 0, spawnInterval: 5.0, spawnCount: 0, rareEvery: 8,
@@ -863,7 +865,6 @@
 
         state.scoreShockAnim = true;
 
-        // Fase 1: ingrandimento esplosivo al centro schermo
         requestAnimationFrame(function () {
           fly.style.transition = "transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), left 0.34s cubic-bezier(0.16, 1, 0.3, 1), top 0.34s cubic-bezier(0.16, 1, 0.3, 1), font-size 0.34s ease";
           fly.style.left = cx + "px";
@@ -872,7 +873,6 @@
           fly.style.transform = "translate(-50%, -50%) scale(1.12)";
         });
 
-        // Fase 2: dimezzamento con lampo esplosivo
         setTimeout(function () {
           fly.textContent = "💥 " + String(newScore);
           fly.style.color = "#ff4d6d";
@@ -891,7 +891,6 @@
           }
         }, 380);
 
-        // Fase 3: ritorno al proprio posto nell'HUD
         setTimeout(function () {
           const endRect = hudScoreEl.getBoundingClientRect();
           fly.textContent = String(newScore);
@@ -1573,6 +1572,16 @@
         if (state.recallCooldown > 0 && state.recallCooldown < 900000) state.recallCooldown = Math.max(0, state.recallCooldown - dt);
         computeTension();
 
+        // Rigenerazione passiva scafo: +1 punto ogni 20 secondi
+        state.hullRegenTimer += dt;
+        if (state.hullRegenTimer >= HULL_REGEN_INTERVAL) {
+          state.hullRegenTimer -= HULL_REGEN_INTERVAL;
+          if (state.hp > 0 && state.hp < state.maxHp) {
+            state.hp = Math.min(state.maxHp, state.hp + 1);
+            spawnText(canvas.width * 0.5, canvas.height - 46, "+1 SCAFO", "#22e584");
+          }
+        }
+
         const gridFull = isGridFull(), freeParkSlot = findFirstFreeParkSlot();
         if (!gridFull || freeParkSlot === -1) resetSeizeTimer();
         else if (!state.seizeAnimating && !state.drag && getActiveCannons().length > 0) {
@@ -1902,7 +1911,6 @@
           return;
         }
 
-        // Ordina dalla più debole alla più forte: rimuove la metà più bassa
         entries.sort(function (a, b) {
           if (a.mod.tier !== b.mod.tier) return a.mod.tier - b.mod.tier;
           const rDiff = (a.mod.rare ? 1 : 0) - (b.mod.rare ? 1 : 0);
@@ -1977,7 +1985,7 @@
       function resetGame() {
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null]; state.seizedSlots = [null, null, null];
         resetSeizeTimer(); state.seizeAnimating = false; state.recallCooldown = 0; state.scoreShockAnim = false;
-        state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0; state.wave = 1; state.waveTimer = 0; state.runElapsed = 0;
+        state.hp = 100; state.maxHp = 100; state.hullRegenTimer = 0; state.energy = 25; state.score = 0; state.wave = 1; state.waveTimer = 0; state.runElapsed = 0;
         state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0; state.spawnCount = 0;
         state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
         state.fireRateMult = 1; state.ascBounceBonus = 0; state.ascAoeMult = 1; state.ascCritBonus = 0; state.ascEnergyMult = 1;
