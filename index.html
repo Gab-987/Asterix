@@ -8,8 +8,8 @@
   <style>
     :root {
       --bg: #050811;
-      --panel: rgba(13, 22, 40, 0.9);
-      --panel-2: rgba(24, 38, 68, 0.94);
+      --panel: rgba(13, 22, 40, 0.92);
+      --panel-2: rgba(24, 38, 68, 0.95);
       --border: rgba(56, 232, 255, 0.28);
       --text: #f3f8ff;
       --muted: #93aed0;
@@ -139,21 +139,12 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px 9px;
       display: flex; flex-direction: column; gap: 2px; flex-shrink: 0;
     }
-    .spawn-bar-wrap.full {
-      border-color: rgba(255, 176, 32, 0.75);
-      box-shadow: 0 0 12px rgba(255, 176, 32, 0.22);
-    }
     .spawn-top { display: flex; justify-content: space-between; gap: 6px; font-size: 9.5px; color: var(--muted); }
-    .spawn-top .paused { color: #ffb020; font-weight: 900; }
     .progress { height: 4px; background: #070d1a; border-radius: 999px; overflow: hidden; }
     .progress > div {
       height: 100%; width: 0%;
       background: linear-gradient(90deg, var(--cyan), var(--violet), var(--amber));
       box-shadow: 0 0 10px rgba(56, 232, 255, 0.6);
-    }
-    .progress.full > div {
-      background: linear-gradient(90deg, #ffb020, #fde047, #fb7185);
-      box-shadow: 0 0 12px rgba(255, 176, 32, 0.75);
     }
     .coach-tip {
       display: none; align-items: center; gap: 7px; flex-shrink: 0;
@@ -190,18 +181,6 @@
       border: 1px solid rgba(147, 174, 208, 0.22);
       border-radius: 7px; display: flex; align-items: center; justify-content: center;
       transition: border-color 0.14s ease, box-shadow 0.14s ease;
-    }
-    .cell.drop-ok, .reserve-slot.drop-ok {
-      border-color: var(--green);
-      box-shadow: inset 0 0 10px rgba(34, 229, 132, 0.35), 0 0 8px rgba(34, 229, 132, 0.22);
-    }
-    .cell.drop-merge, .reserve-slot.drop-merge {
-      border-color: var(--amber);
-      box-shadow: inset 0 0 14px rgba(255, 176, 32, 0.62), 0 0 12px rgba(255, 176, 32, 0.45);
-    }
-    .cell.match-hint, .reserve-slot.match-hint {
-      border-color: rgba(255, 176, 32, 0.85);
-      box-shadow: inset 0 0 10px rgba(255, 176, 32, 0.4);
     }
     .cell.seize-warn .module { animation: seizeBlink 0.48s ease-in-out infinite; }
     .cell.merge-flash { animation: mergeBurst 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
@@ -344,25 +323,45 @@
     .fly-card[data-type="heal"] { background: linear-gradient(145deg, #34d399, #047857); }
     .overlay {
       position: fixed; inset: 0; background: rgba(4,8,16,0.92); display: none;
-      align-items: center; justify-content: center; z-index: 50; padding: 14px;
+      align-items: center; justify-content: center; z-index: 50; padding: 10px;
     }
     .overlay.show { display: flex; }
     .overlay.intro-overlay { z-index: 80; }
     .modal {
       width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px;
+      border-radius: 16px; padding: 12px 13px; text-align: center; display: flex; flex-direction: column; gap: 7px;
       max-height: 92dvh; overflow-y: auto;
     }
-    .modal h2 { margin: 0; font-size: 19px; }
-    .intro-sub { margin: -4px 0 0; font-size: 12.5px; color: #bae6fd; line-height: 1.35; }
-    .intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; text-align: left; }
-    .intro-card { background: rgba(7, 13, 26, 0.85); border: 1px solid rgba(147, 174, 208, 0.24); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 3px; }
-    .intro-card strong { font-size: 12px; color: #fef08a; }
-    .intro-card span { font-size: 11px; color: #e2e8f0; line-height: 1.32; }
-    .intro-play { padding: 12px; font-size: 14px; }
+    .modal.fit-one-page {
+      max-height: 95dvh;
+      overflow: hidden;
+      gap: 6px;
+      padding: 10px 12px;
+    }
+    .modal h2 { margin: 0; font-size: 16px; line-height: 1.15; }
+    .intro-sub { margin: 0; font-size: 10.5px; color: #bae6fd; line-height: 1.25; }
+    .guide-compact {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px; text-align: left;
+    }
+    .guide-box {
+      background: rgba(7, 13, 26, 0.88);
+      border: 1px solid rgba(147, 174, 208, 0.24);
+      border-radius: 10px; padding: 6px 8px;
+      font-size: 10px; line-height: 1.26; color: #e2e8f0;
+    }
+    .guide-box strong { display: block; color: #fde047; font-size: 10.5px; margin-bottom: 1px; }
+    .guide-btns {
+      background: rgba(7, 13, 26, 0.88);
+      border: 1px solid rgba(56, 232, 255, 0.25);
+      border-radius: 10px; padding: 6px 8px;
+      text-align: left; font-size: 9.8px; line-height: 1.32; color: #dbeafe;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px;
+    }
+    .guide-btns-title { grid-column: 1 / -1; font-weight: 800; color: #fde047; font-size: 10.2px; }
+    .intro-play { padding: 9px; font-size: 13px; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
-    .rules-list { text-align: left; font-size: 11.8px; line-height: 1.45; display: flex; flex-direction: column; gap: 7px; background: rgba(7, 13, 26, 0.75); border: 1px solid rgba(147, 174, 208, 0.2); border-radius: 12px; padding: 12px; }
+    .rules-list { text-align: left; font-size: 10px; line-height: 1.32; display: flex; flex-direction: column; gap: 4px; background: rgba(7, 13, 26, 0.82); border: 1px solid rgba(147, 174, 208, 0.2); border-radius: 10px; padding: 8px 10px; }
     .name-row { display: flex; gap: 6px; }
     .name-input { flex: 1; background: #070d1a; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
     .lb-list { display: flex; flex-direction: column; gap: 5px; text-align: left; max-height: 230px; overflow-y: auto; }
@@ -390,37 +389,25 @@
 </head>
 <body>
   <div class="overlay intro-overlay show" id="introModal">
-    <div class="modal" style="text-align: left;">
-      <h2 style="text-align: center;">🚀 RiftLoop · Ver. 2.5 — Guida Completa</h2>
-      <p class="intro-sub" style="text-align: center;">Difendi lo scafo dagli asteroidi unendo moduli, gestendo l'energia e prevenendo i sequestri in PARK.</p>
+    <div class="modal fit-one-page">
+      <h2>🚀 RiftLoop · Ver. 2.6</h2>
+      <p class="intro-sub">Unisci moduli, spara con i cannoni e gestisci energia e PARK.</p>
 
-      <div class="intro-grid">
-        <div class="intro-card">
-          <strong>🧩 1. Unisci &amp; Scala Tier</strong>
-          <span>Trascina due moduli dello stesso tipo e tier uno sull'altro per farli salire di livello (senza tetto massimo). Le catene di fusioni attivano <strong>COMBO</strong>, <strong>2X</strong> e riempiono la barra <strong>FEVER</strong>.</span>
-        </div>
-        <div class="intro-card">
-          <strong>🔫 2. Cannoni &amp; Sinergie</strong>
-          <span>I moduli più forti in griglia alimentano fino a <strong>6 cannoni attivi</strong>. Moduli adiacenti dello stesso tipo mostrano il badge <code>×N</code> e aumentano cadenza/danno; le linee dorate indicano fusioni pronte.</span>
-        </div>
-        <div class="intro-card">
-          <strong>🅿️ 3. PARK &amp; Distruzione</strong>
-          <span>Se la griglia è piena, un cannone può finire in <strong>PARK</strong> (riducendo il tetto attivo). Dopo <strong>15s</strong> di sosta parte un conto alla rovescia di <strong>5s</strong>: allo scadere il cannone viene distrutto.</span>
-        </div>
-        <div class="intro-card">
-          <strong>💚 4. Rigenerazione &amp; Bonus</strong>
-          <span>Lo scafo rigenera <strong>+1 punto ogni 20s</strong> (finché non è al massimo). Nell'arena possono cadere capsule <strong>🔧</strong> da toccare per riparare subito la nave, oltre ad asteroidi prismatici a schegge.</span>
-        </div>
+      <div class="guide-compact">
+        <div class="guide-box"><strong>🧩 Unisci &amp; FEVER</strong>Trascina pezzi uguali; combo &amp; 2X caricano FEVER.</div>
+        <div class="guide-box"><strong>🔫 Cannoni</strong>Max 6 attivi; adiacenti = <code>×N</code>, linee = coppie.</div>
+        <div class="guide-box"><strong>🅿️ PARK (15s+5s)</strong>Fermo 15s → countdown 5s → distruzione.</div>
+        <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>+1 scafo ogni 20s + capsule 🔧 nell'arena.</div>
       </div>
 
-      <div class="rules-list" style="gap: 6px; padding: 10px 12px;">
-        <div style="font-weight: 800; color: #fde047;">🎛️ Descrizione di tutti i pulsanti</div>
-        <div><strong>1. Genera (10⚡):</strong> crea un nuovo modulo in una casella libera della griglia (con pity Dorato ogni 8 spawn).</div>
-        <div><strong>2. Surge (12⚡):</strong> spinta rapida per aggiungere un modulo (o un Dorato in caso di stallo senza fusioni).</div>
-        <div><strong>3. Shock (20⚡ · ÷2):</strong> elimina la metà con tier più basso in griglia e <strong>dimezza lo Score</strong> con animazione di zoom volante sul contatore.</div>
-        <div><strong>4. 🧬 Catalizzatore T-1:</strong> genera un modulo <strong>Jolly 🃏</strong> (costo scalare) capace di fondersi con moduli dello stesso tipo anche di tier diverso.</div>
-        <div><strong>🗑️ Ricicla (box dock):</strong> trascina qui un modulo per liberare subito lo slot. In etichetta è indicato <em>- 1/10 energia</em>, ma applica <strong>- 1/4 dell'energia disponibile</strong> con effetto zoom su Energia.</div>
-        <div><strong>HUD in alto (ℹ️ · 🏆 · 🎵 · 🔊):</strong> apre questa guida estesa, la classifica globale/locale, l'attivazione della musica e degli effetti audio.</div>
+      <div class="guide-btns">
+        <div class="guide-btns-title">🎛️ Pulsanti &amp; Ricicla</div>
+        <div><strong>1. Genera (-1/10⚡):</strong> nuovo modulo.</div>
+        <div><strong>2. Surge (-1/10⚡):</strong> spinta / Dorato.</div>
+        <div><strong>3. Shock (20⚡):</strong> -½ griglia, Score ÷2 + zoom.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 tra tier diversi.</div>
+        <div><strong>🗑️ Ricicla (-1/10):</strong> -1/10 ⚡ + zoom.</div>
+        <div><strong>ℹ️ 🏆 🎵 🔊:</strong> guida, classifica, audio.</div>
       </div>
 
       <button class="btn primary intro-play" id="btnStartGame" type="button">▶️ Gioca ora!</button>
@@ -447,7 +434,7 @@
       <div class="combo-badge" id="comboBadge">COMBO x2</div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
-      <div class="ver-badge" id="verBadge">Ver. 2.5</div>
+      <div class="ver-badge" id="verBadge">Ver. 2.6</div>
       <div class="fever-meter">
         <span>FEVER</span>
         <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
@@ -479,35 +466,32 @@
       <div class="reserve-slot" data-reserve="0"></div>
       <div class="reserve-slot" data-reserve="1"></div>
       <div class="reserve-slot" data-reserve="2"></div>
-      <div class="trash" id="trash">🗑️<span>Ricicla</span><small>- 1/10 energia</small></div>
+      <div class="trash" id="trash">🗑️<span>Ricicla</span><small>-1/10 energia</small></div>
     </div>
     <div class="actions">
-      <button class="btn primary" id="btnSpawn" type="button">1. Genera (10⚡)</button>
-      <button class="btn" id="btnSurge" type="button">2. Surge (12⚡)</button>
+      <button class="btn primary" id="btnSpawn" type="button">1. Genera (-1/10 ⚡)</button>
+      <button class="btn" id="btnSurge" type="button">2. Surge (-1/10 ⚡)</button>
       <button class="btn shock" id="btnShock" type="button">3. Shock (20⚡ · ÷2)</button>
       <button class="btn catalyst" id="btnCatalyst" type="button">4. 🧬 T-1</button>
     </div>
   </div>
 
   <div class="overlay" id="rulesModal">
-    <div class="modal" style="text-align: left;">
-      <h2 style="text-align: center;">📋 Guida Completa &amp; Pulsanti</h2>
+    <div class="modal fit-one-page">
+      <h2>📋 Guida Rapida</h2>
       <div class="rules-list">
-        <div><strong>🧩 Tipi di moduli:</strong> <strong>⚡ Laser</strong> (danno diretto rapido), <strong>🔮 Rimbalzo</strong> (proiettili multipli che rimbalzano), <strong>💥 Impulso</strong> (danno ad area/AOE), <strong>🛡️ Riparo</strong> (supporto e cadenza).</div>
-        <div><strong>🔗 Sinergie &amp; Combo:</strong> posizionare moduli uguali vicini potenzia il fuoco; fusioni rapide alzano la <strong>FEVER</strong> (cadenza extra) e completano le missioni in alto a sinistra.</div>
-        <div><strong>🎛️ Pulsanti azione:</strong>
-          <br>• <strong>Genera (10⚡):</strong> nuovo modulo in griglia.
-          <br>• <strong>Surge (12⚡):</strong> spinta modulo (o Dorato gratis in stallo).
-          <br>• <strong>Shock (20⚡ · ÷2):</strong> distrugge la metà più debole della griglia e dimezza lo Score con zoom.
-          <br>• <strong>🧬 Catalizzatore T-1:</strong> crea un Jolly 🃏 per sbloccare fusioni tra tier diversi.
-        </div>
-        <div><strong>🗑️ Ricicla:</strong> la descrizione riporta <em>- 1/10 energia</em>, ma sottrae <strong>1/4 dell'energia attuale</strong> con zoom sul valore Energia e concede punti base del modulo.</div>
-        <div><strong>🅿️ PARK &amp; Sequestri:</strong> a griglia piena un cannone può essere spostato in PARK. Dopo <strong>15s</strong> di attesa parte il countdown di <strong>5s</strong> fino alla distruzione.</div>
-        <div><strong>💚 Rigenerazione scafo:</strong> <strong>+1 punto ogni 20s</strong> in automatico, più eventuali capsule <strong>🔧</strong> raccolte nell'arena.</div>
+        <div><strong>🧩 Moduli:</strong> ⚡ Laser, 🔮 Rimbalzo, 💥 Impulso, 🛡️ Riparo. Unisci uguali per salire di tier.</div>
+        <div><strong>1. Genera (-1/10 ⚡):</strong> crea 1 modulo (Dorato ogni 8).</div>
+        <div><strong>2. Surge (-1/10 ⚡):</strong> spinta rapida (Dorato in stallo).</div>
+        <div><strong>3. Shock (20⚡ · ÷2):</strong> elimina metà bassa griglia + Score ÷2 con zoom.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere tier diversi.</div>
+        <div><strong>🗑️ Ricicla (-1/10):</strong> toglie 1/10 energia con zoom.</div>
+        <div><strong>🅿️ PARK:</strong> dopo 15s fermo parte countdown 5s → distruzione.</div>
+        <div><strong>💚 Scafo:</strong> +1 ogni 20s + capsule 🔧 nell'arena.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
-        <button class="btn primary" id="btnCloseRules" type="button">Ho capito</button>
+        <button class="btn primary" id="btnCloseRules" type="button">OK</button>
       </div>
     </div>
   </div>
@@ -538,7 +522,7 @@
 
   <script>
     (function () {
-      const APP_VERSION = "2.5";
+      const APP_VERSION = "2.6";
       const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -565,7 +549,6 @@
         heal:   { icon: "🛡️", color: "#22e584" }
       };
       const TYPE_KEYS = Object.keys(TYPES);
-      const MODIFIERS = ["Normale", "Proiettili x2", "Sciame Veloce", "Corazza Pesante"];
       const SECTORS = [
         { name: "Settore I · Nebulosa",      accent: "#38e8ff", perk: "Base" },
         { name: "Settore II · Risonanza",     accent: "#c084fc", perk: "Rimbalzi +1" },
@@ -580,14 +563,12 @@
         { kind: "combo", target: 2, label: "Raggiungi combo x2", reward: 15 }
       ];
       const COACH_MESSAGES = {
-        merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
-        synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
-        reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (5/6, 4/6, 3/6).",
-        recycle: "Ricicla mostra - 1/10 energia e sottrae 1/4 dell'energia disponibile.",
-        cannonCap: "Il numero prima di / diventa rosso quando un cannone è in PARK.",
-        repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
-        prismatic: "Asteroide prismatico: se lo abbatti rilascia schegge che colpiscono gli altri.",
-        combo: "Catena di fusioni: a x3 il prossimo modulo parte con 2X."
+        merge: "Trascina due moduli uguali uno sull'altro per fonderli.",
+        synergy: "Le linee dorate collegano coppie fondibili; ×N = sinergia.",
+        reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo.",
+        recycle: "Ricicla toglie 1/10 energia con effetto zoom.",
+        cannonCap: "Cannoni in rosso = tetto ridotto da PARK.",
+        repair: "Tocca la capsula 🔧 nell'arena per riparare lo scafo."
       };
       const CHORDS = [
         [174.61, 220.00, 261.63, 329.63],
@@ -595,7 +576,6 @@
         [130.81, 196.00, 246.94, 329.63],
         [164.81, 246.94, 293.66, 392.00]
       ];
-      const BASS_ROOTS = [87.31, 73.42, 65.41, 82.41];
       const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 3, 2];
 
       const stars = Array.from({ length: 34 }, function () {
@@ -696,14 +676,14 @@
         seizeTimer: 0, seizeAnimating: false, recallCooldown: 0,
         hp: 100, maxHp: 100, hullRegenTimer: 0, energy: 25, score: 0, best: loadBest(),
         wave: 1, waveTimer: 0, runElapsed: 0, prismTimer: 55, prismInterval: 150,
-        repairRollTimer: 24, repairPickups: [],
+        repairPickups: [],
         spawnTimer: 0, spawnInterval: 5.0, spawnCount: 0, rareEvery: 8,
-        kills: 0, nextGiftKills: 25, nextOverclockReady: false,
+        kills: 0, nextOverclockReady: false,
         fireRateMult: 1, ascBounceBonus: 0, ascAoeMult: 1, ascCritBonus: 0, ascEnergyMult: 1,
         buffFire: 0, buffSpawn: 0, buffShield: 0, buffPickerTimer: 0,
         modifierIdx: 0, combo: 0, comboTimer: 0, fever: 0, feverTimer: 0, hitstop: 0,
         questIdx: 0, questProgress: 0, toastTimer: 0, coachPollTimer: 0, scoreSavedThisRun: false,
-        enemies: [], projectiles: [], shards: [], beams: [], particles: [], texts: [], evoRings: [],
+        enemies: [], shards: [], beams: [], particles: [], texts: [], evoRings: [],
         shake: 0, time: 0, tension: 0, gameOver: false, gameOverPlayed: false, lastTriumphAt: -99,
         sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null,
         valueZoomAnim: false
@@ -851,20 +831,6 @@
           osc.connect(gain); gain.connect(ac.destination); osc.start();
           gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (duration || 0.08));
           osc.stop(ac.currentTime + (duration || 0.08));
-        } catch (_) {}
-      }
-      function playWildChordSound() {
-        if (!state.sound) return;
-        const ac = ensureAudio(); if (!ac) return;
-        try {
-          const notes = [587.33, 880, 1174.66, 1760], now = ac.currentTime;
-          for (let i = 0; i < notes.length; i++) {
-            const osc = ac.createOscillator(), gain = ac.createGain();
-            osc.type = "triangle"; osc.frequency.setValueAtTime(notes[i], now + i * 0.045);
-            gain.gain.setValueAtTime(0.075, now + i * 0.045);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.25);
-            osc.connect(gain); gain.connect(ac.destination); osc.start(now + i * 0.045); osc.stop(now + i * 0.045 + 0.28);
-          }
         } catch (_) {}
       }
       function playSeizeDownSound() {
@@ -1036,11 +1002,6 @@
         }
       });
 
-      function spawnRepairPickup() {
-        state.repairPickups.push({ x: 42 + Math.random() * Math.max(24, canvas.width - 84), y: -22, vy: 26, r: 17, heal: 18, life: 14, phase: Math.random() * Math.PI * 2 });
-        showToast("🔧 Oggetto bonus riparazione in arrivo!"); triggerCoach("repair");
-      }
-
       function createModule(tier, forceRare, isWildcard) {
         state.spawnCount += 1;
         const isRare = Boolean(forceRare) || (!isWildcard && state.spawnCount % state.rareEvery === 0);
@@ -1204,14 +1165,14 @@
         if (target.kind === "trash") {
           if (state.valueZoomAnim) return;
           const oldEnergy = Math.floor(state.energy);
-          const cost = Math.floor(oldEnergy / 4);
+          const cost = Math.floor(oldEnergy / 10);
           const newEnergy = Math.max(0, oldEnergy - cost);
           getArr(source)[index] = null;
           if (source === "reserve") { state.seizedSlots[index] = null; state.parkIdleTimers[index] = 0; state.parkIds[index] = null; }
           state.energy = newEnergy;
           state.score += mod.tier * 10;
           playSeizeDownSound();
-          showToast("🗑️ Riciclato! -" + cost + " ⚡ (1/4 energia)", "red");
+          showToast("🗑️ Riciclato! -" + cost + " ⚡ (-1/10)", "red");
           renderBoard(); renderHud();
           animateValueZoomFly(document.getElementById("hudEnergy"), oldEnergy, newEnergy, "🗑️ ", "#38e8ff");
           if (source === "grid") { state.recallCooldown = 0; recallSeizedModulesIfSpace(true); }
@@ -1488,7 +1449,8 @@
         const catCost = getCatalystCost(), catBtn = document.getElementById("btnCatalyst");
         catBtn.textContent = "4. 🧬 T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1) + " (" + catCost + "⚡)";
         catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
-        document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 10 || state.gameOver || gridFull;
+        document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
+        document.getElementById("btnSurge").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
         document.getElementById("btnShock").disabled = state.introOpen || state.gameOver || state.energy < SHOCK_COST || state.valueZoomAnim || getGridModuleCount() < 2;
       }
 
@@ -1506,8 +1468,22 @@
         state.scoreSavedThisRun = true; document.getElementById("savedMsg").textContent = "Salvato come " + name + "!";
         renderLeaderboardInto(document.getElementById("goLbList"), document.getElementById("goLbStatus"));
       });
-      document.getElementById("btnSpawn").addEventListener("click", function () { if (state.energy >= 10 && !isGridFull()) { state.energy -= 10; addModuleSafe(createModule(1)); renderHud(); } });
-      document.getElementById("btnSurge").addEventListener("click", function () { if (state.energy >= 12 && !isGridFull()) { state.energy -= 12; addModuleSafe(createModule(1)); renderHud(); } });
+      document.getElementById("btnSpawn").addEventListener("click", function () {
+        if (state.energy >= 1 && !isGridFull()) {
+          const cost = Math.floor(state.energy / 10);
+          state.energy = Math.max(0, state.energy - cost);
+          addModuleSafe(createModule(1));
+          renderHud();
+        }
+      });
+      document.getElementById("btnSurge").addEventListener("click", function () {
+        if (state.energy >= 1 && !isGridFull()) {
+          const cost = Math.floor(state.energy / 10);
+          state.energy = Math.max(0, state.energy - cost);
+          addModuleSafe(createModule(1, !hasAnyMerge(), false));
+          renderHud();
+        }
+      });
       document.getElementById("btnShock").addEventListener("click", function () {
         if (state.valueZoomAnim || state.energy < SHOCK_COST) return;
         const entries = [];
