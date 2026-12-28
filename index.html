@@ -286,6 +286,7 @@
       flex-shrink: 0;
     }
     .btn {
+      position: relative;
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 10px; padding: 8px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
       transition: transform 0.1s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -293,7 +294,27 @@
     }
     .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn.primary { background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none; }
-    .btn.shock { background: linear-gradient(135deg, #7c3aed, #ff4d6d); color: #ffffff; border: none; }
+    .btn.shock {
+      background: linear-gradient(135deg, #4c1d95, #881337);
+      color: #ffffff;
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      touch-action: none;
+    }
+    .btn.shock > * { position: relative; z-index: 2; }
+    .shock-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, #a855f7, #ec4899, #fde047);
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.65);
+      z-index: 1;
+      pointer-events: none;
+      transition: none;
+    }
+    .btn.shock.charging {
+      transform: scale(0.985);
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.65);
+    }
     .btn.catalyst { background: linear-gradient(135deg, #ec4899, #f59e0b); color: #070b14; border: none; }
     .btn.gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #070b14; border: none; }
     .btn:disabled { opacity: 0.42; }
@@ -404,7 +425,7 @@
         <div class="guide-btns-title">🎛️ Cosa fanno i pulsanti</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (-1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
-        <div><strong>3. Shock (-1/2 score):</strong> toglie metà dei pezzi più piccoli e dimezza i punti.</div>
+        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni premuto finché si riempie; toglie metà dei pezzi più piccoli e dimezza i punti.</div>
         <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> butti un pezzo e perdi il 10% di energia.</div>
         <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, classifica, musica e suoni.</div>
@@ -471,7 +492,10 @@
     <div class="actions">
       <button class="btn primary" id="btnSpawn" type="button">1. Genera (-1/10 ⚡)</button>
       <button class="btn" id="btnSurge" type="button">2. Surge (-1/10 ⚡)</button>
-      <button class="btn shock" id="btnShock" type="button">3. Shock (-1/2 score)</button>
+      <button class="btn shock" id="btnShock" type="button">
+        <span class="shock-fill" id="shockFill"></span>
+        <span id="btnShockLabel">3. Shock · Tieni 2s (-1/2 score)</span>
+      </button>
       <button class="btn catalyst" id="btnCatalyst" type="button">4. 🧬 T-1</button>
     </div>
   </div>
@@ -484,7 +508,7 @@
         <div><strong>🔥 FEVER:</strong> barra in alto a destra. Si riempie unendo pezzi e attiva una raffica super veloce.</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> porta un nuovo pezzo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato.</div>
-        <div><strong>3. Shock (-1/2 score):</strong> libera metà griglia dai pezzi più piccoli e dimezza i punti.</div>
+        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni pigiato finché si riempie tutto il pulsante; rimuove metà dei pezzi più piccoli e dimezza i punti.</div>
         <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> elimina un pezzo e toglie il 10% di energia.</div>
         <div><strong>🅿️ PARK &amp; 💚 Scafo:</strong> sequestra cannoni a griglia piena (15s + 5s); nave +1 ogni 20s + 🔧.</div>
@@ -541,6 +565,7 @@
       const PARK_IDLE_BEFORE_DOOM = 15.0;
       const PARK_DESTRUCT_COUNTDOWN = 5.0;
       const SHOCK_COST = 20;
+      const SHOCK_HOLD_DURATION = 2.0;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
@@ -686,7 +711,9 @@
         enemies: [], shards: [], beams: [], particles: [], texts: [], evoRings: [],
         shake: 0, time: 0, tension: 0, gameOver: false, gameOverPlayed: false, lastTriumphAt: -99,
         sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null,
-        valueZoomAnim: false
+        valueZoomAnim: false,
+        shockHolding: false,
+        shockHoldElapsed: 0
       };
 
       const appRootEl = document.getElementById("appRoot");
@@ -699,8 +726,53 @@
       const coachEl = document.getElementById("coachTip");
       const coachTextEl = document.getElementById("coachText");
       const arenaWrapEl = document.getElementById("arenaWrap");
+      const btnShockEl = document.getElementById("btnShock");
+      const shockFillEl = document.getElementById("shockFill");
+      const btnShockLabelEl = document.getElementById("btnShockLabel");
       const canvas = document.getElementById("arena");
       const ctx = canvas ? canvas.getContext("2d") : null;
+
+      function canActivateShock() {
+        return !(state.introOpen || state.gameOver || state.energy < SHOCK_COST || state.valueZoomAnim || getGridModuleCount() < 2);
+      }
+      function cancelShockHold(showMsg) {
+        const hadProgress = state.shockHoldElapsed > 0.05;
+        state.shockHolding = false;
+        state.shockHoldElapsed = 0;
+        btnShockEl.classList.remove("charging");
+        if (shockFillEl) shockFillEl.style.width = "0%";
+        if (showMsg && hadProgress) showToast("Shock annullato: tieni 2s");
+      }
+      function executeShock() {
+        cancelShockHold(false);
+        if (!canActivateShock()) return;
+        const entries = [];
+        for (let i = 0; i < GRID_SIZE; i++) if (state.grid[i]) entries.push({ idx: i, mod: state.grid[i] });
+        if (entries.length < 2) return;
+        entries.sort(function (a, b) { return a.mod.tier - b.mod.tier; });
+        const removeCount = Math.floor(entries.length / 2);
+        const removedIndices = [];
+        for (let i = 0; i < removeCount; i++) {
+          removedIndices.push(entries[i].idx);
+          state.grid[entries[i].idx] = null;
+        }
+        state.energy -= SHOCK_COST;
+        const oldScore = state.score, newScore = Math.floor(oldScore / 2);
+        playSeizeDownSound();
+        showToast("💥 SHOCK! -" + removeCount + " carte & Score ÷2", "violet");
+        renderBoard(null, null, removedIndices); renderHud();
+        animateValueZoomFly(document.getElementById("hudScore"), oldScore, newScore, "💥 ", "#ff4d6d", function () { state.score = newScore; });
+      }
+      function updateShockHold(dt) {
+        if (!state.shockHolding) return;
+        if (!canActivateShock()) { cancelShockHold(false); return; }
+        state.shockHoldElapsed += dt;
+        const pct = Math.min(100, (state.shockHoldElapsed / SHOCK_HOLD_DURATION) * 100);
+        if (shockFillEl) shockFillEl.style.width = pct.toFixed(1) + "%";
+        if (state.shockHoldElapsed >= SHOCK_HOLD_DURATION) {
+          executeShock();
+        }
+      }
 
       function triggerScreenShock(kind) {
         appRootEl.classList.remove("shock-gold", "shock-violet", "shock-red");
@@ -1292,6 +1364,7 @@
         if (state.hitstop > 0) { state.hitstop = Math.max(0, state.hitstop - dt); return; }
         state.time += dt; state.runElapsed += dt;
         computeTension();
+        updateShockHold(dt);
 
         state.hullRegenTimer += dt;
         if (state.hullRegenTimer >= HULL_REGEN_INTERVAL) {
@@ -1395,6 +1468,7 @@
         state.shake = Math.max(0, state.shake - dt * 28);
 
         if (state.hp <= 0) {
+          cancelShockHold(false);
           state.hp = 0; state.gameOver = true; saveBest();
           if (!state.gameOverPlayed) { state.gameOverPlayed = true; playGameOverJingle(); }
           document.getElementById("finalStats").textContent = "Ondata " + state.wave + " · Score " + state.score;
@@ -1451,14 +1525,22 @@
         catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
         document.getElementById("btnSurge").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
-        document.getElementById("btnShock").disabled = state.introOpen || state.gameOver || state.energy < SHOCK_COST || state.valueZoomAnim || getGridModuleCount() < 2;
+        const shockEnabled = canActivateShock();
+        btnShockEl.disabled = !shockEnabled;
+        if (!shockEnabled && state.shockHolding) cancelShockHold(false);
+        if (state.shockHolding) {
+          const rem = Math.max(0, SHOCK_HOLD_DURATION - state.shockHoldElapsed);
+          btnShockLabelEl.textContent = "3. Shock " + rem.toFixed(1) + "s (-1/2 score)";
+        } else {
+          btnShockLabelEl.textContent = "3. Shock · Tieni 2s (-1/2 score)";
+        }
       }
 
       document.getElementById("btnStartGame").addEventListener("click", function () { state.introOpen = false; document.getElementById("introModal").classList.remove("show"); ensureAudio(); unlockAndStartMusic(); renderBoard(); renderHud(); });
-      document.getElementById("btnRules").addEventListener("click", function () { document.getElementById("rulesModal").classList.add("show"); });
+      document.getElementById("btnRules").addEventListener("click", function () { cancelShockHold(false); document.getElementById("rulesModal").classList.add("show"); });
       document.getElementById("btnResetCoach").addEventListener("click", function () { coachState.muted = false; coachState.seen = {}; saveCoachState(); hideCoach(); document.getElementById("rulesModal").classList.remove("show"); });
       document.getElementById("btnCloseRules").addEventListener("click", function () { document.getElementById("rulesModal").classList.remove("show"); });
-      document.getElementById("btnBoard").addEventListener("click", function () { renderLeaderboardInto(document.getElementById("lbModalList"), document.getElementById("lbModalStatus")); document.getElementById("lbModal").classList.add("show"); });
+      document.getElementById("btnBoard").addEventListener("click", function () { cancelShockHold(false); renderLeaderboardInto(document.getElementById("lbModalList"), document.getElementById("lbModalStatus")); document.getElementById("lbModal").classList.add("show"); });
       document.getElementById("btnCloseLb").addEventListener("click", function () { document.getElementById("lbModal").classList.remove("show"); });
       document.getElementById("btnSaveScore").addEventListener("click", async function () {
         if (state.scoreSavedThisRun) return;
@@ -1484,19 +1566,40 @@
           renderHud();
         }
       });
-      document.getElementById("btnShock").addEventListener("click", function () {
-        if (state.valueZoomAnim || state.energy < SHOCK_COST) return;
-        const entries = [];
-        for (let i = 0; i < GRID_SIZE; i++) if (state.grid[i]) entries.push({ idx: i, mod: state.grid[i] });
-        if (entries.length < 2) return;
-        entries.sort(function (a, b) { return a.mod.tier - b.mod.tier; });
-        const removeCount = Math.floor(entries.length / 2);
-        for (let i = 0; i < removeCount; i++) state.grid[entries[i].idx] = null;
-        state.energy -= SHOCK_COST;
-        const oldScore = state.score, newScore = Math.floor(oldScore / 2);
-        showToast("💥 SHOCK! -" + removeCount + " carte & Score ÷2", "violet");
-        renderBoard(); renderHud();
-        animateValueZoomFly(document.getElementById("hudScore"), oldScore, newScore, "💥 ", "#ff4d6d", function () { state.score = newScore; });
+      btnShockEl.addEventListener("pointerdown", function (e) {
+        if (!canActivateShock()) return;
+        e.preventDefault();
+        state.shockHolding = true;
+        state.shockHoldElapsed = 0;
+        btnShockEl.classList.add("charging");
+        if (shockFillEl) shockFillEl.style.width = "0%";
+        playTone(320, 0.09, "triangle", 0.04);
+        renderHud();
+      });
+      window.addEventListener("pointerup", function () {
+        if (state.shockHolding) cancelShockHold(true);
+      });
+      window.addEventListener("pointercancel", function () {
+        if (state.shockHolding) cancelShockHold(false);
+      });
+      window.addEventListener("blur", function () {
+        if (state.shockHolding) cancelShockHold(false);
+      });
+      btnShockEl.addEventListener("keydown", function (e) {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat && canActivateShock()) {
+          e.preventDefault();
+          state.shockHolding = true;
+          state.shockHoldElapsed = 0;
+          btnShockEl.classList.add("charging");
+          if (shockFillEl) shockFillEl.style.width = "0%";
+          renderHud();
+        }
+      });
+      btnShockEl.addEventListener("keyup", function (e) {
+        if ((e.key === " " || e.key === "Enter") && state.shockHolding) {
+          e.preventDefault();
+          cancelShockHold(true);
+        }
       });
       document.getElementById("btnCatalyst").addEventListener("click", function () {
         const cost = getCatalystCost();
@@ -1507,6 +1610,7 @@
       document.getElementById("btnRetry").addEventListener("click", resetGame);
 
       function resetGame() {
+        cancelShockHold(false);
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
         resetSeizeTimer(); state.hp = 100; state.hullRegenTimer = 0; state.energy = 25; state.score = 0; state.wave = 1;
