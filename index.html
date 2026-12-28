@@ -347,17 +347,17 @@
       background: rgba(7, 13, 26, 0.88);
       border: 1px solid rgba(147, 174, 208, 0.24);
       border-radius: 10px; padding: 6px 8px;
-      font-size: 10px; line-height: 1.26; color: #e2e8f0;
+      font-size: 9.8px; line-height: 1.28; color: #e2e8f0;
     }
-    .guide-box strong { display: block; color: #fde047; font-size: 10.5px; margin-bottom: 1px; }
+    .guide-box strong { display: block; color: #fde047; font-size: 10.2px; margin-bottom: 1px; }
     .guide-btns {
       background: rgba(7, 13, 26, 0.88);
       border: 1px solid rgba(56, 232, 255, 0.25);
       border-radius: 10px; padding: 6px 8px;
-      text-align: left; font-size: 9.8px; line-height: 1.32; color: #dbeafe;
+      text-align: left; font-size: 9.4px; line-height: 1.3; color: #dbeafe;
       display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px;
     }
-    .guide-btns-title { grid-column: 1 / -1; font-weight: 800; color: #fde047; font-size: 10.2px; }
+    .guide-btns-title { grid-column: 1 / -1; font-weight: 800; color: #fde047; font-size: 10px; }
     .intro-play { padding: 9px; font-size: 13px; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
@@ -391,23 +391,23 @@
   <div class="overlay intro-overlay show" id="introModal">
     <div class="modal fit-one-page">
       <h2>🚀 RiftLoop · Ver. 2.6</h2>
-      <p class="intro-sub">Unisci moduli, spara con i cannoni e gestisci energia e PARK.</p>
+      <p class="intro-sub">Unisci i pezzi uguali, fai sparare i cannoni e difendi la nave!</p>
 
       <div class="guide-compact">
-        <div class="guide-box"><strong>🧩 Unisci &amp; FEVER</strong>Trascina pezzi uguali; combo &amp; 2X caricano FEVER.</div>
-        <div class="guide-box"><strong>🔫 Cannoni</strong>Max 6 attivi; adiacenti = <code>×N</code>, linee = coppie.</div>
-        <div class="guide-box"><strong>🅿️ PARK (15s+5s)</strong>Fermo 15s → countdown 5s → distruzione.</div>
-        <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>+1 scafo ogni 20s + capsule 🔧 nell'arena.</div>
+        <div class="guide-box"><strong>🧩 Unisci &amp; FEVER</strong>Trascina due pezzi uguali per farli crescere. Più fusioni = carica FEVER!</div>
+        <div class="guide-box"><strong>🔫 Cannoni</strong>Al massimo 6 sparano. Se si toccano sono più forti, le linee indicano chi puoi unire.</div>
+        <div class="guide-box"><strong>🅿️ PARK (15s+5s)</strong>Se un pezzo resta fermo 15s parte il conto di 5s e poi si rompe.</div>
+        <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>La nave si cura di +1 ogni 20s. Tocca le capsule 🔧 che cadono.</div>
       </div>
 
       <div class="guide-btns">
-        <div class="guide-btns-title">🎛️ Pulsanti &amp; Ricicla</div>
-        <div><strong>1. Genera (-1/10⚡):</strong> nuovo modulo.</div>
-        <div><strong>2. Surge (-1/10⚡):</strong> spinta / Dorato.</div>
-        <div><strong>3. Shock (20⚡):</strong> -½ griglia, Score ÷2 + zoom.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 tra tier diversi.</div>
-        <div><strong>🗑️ Ricicla (-1/10):</strong> -1/10 ⚡ + zoom.</div>
-        <div><strong>ℹ️ 🏆 🎵 🔊:</strong> guida, classifica, audio.</div>
+        <div class="guide-btns-title">🎛️ Cosa fanno i pulsanti</div>
+        <div><strong>1. Genera (-1/10⚡):</strong> chiama un pezzo nuovo.</div>
+        <div><strong>2. Surge (-1/10⚡):</strong> dà una spinta o un pezzo Dorato.</div>
+        <div><strong>3. Shock (20⚡):</strong> via metà pezzi piccoli, punti a metà.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi diversi.</div>
+        <div><strong>🗑️ Ricicla (-1/10):</strong> butti un pezzo e perdi 1/10 ⚡.</div>
+        <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, coppa, musica e suoni.</div>
       </div>
 
       <button class="btn primary intro-play" id="btnStartGame" type="button">▶️ Gioca ora!</button>
@@ -478,16 +478,16 @@
 
   <div class="overlay" id="rulesModal">
     <div class="modal fit-one-page">
-      <h2>📋 Guida Rapida</h2>
+      <h2>📋 Guida per tutti</h2>
       <div class="rules-list">
-        <div><strong>🧩 Moduli:</strong> ⚡ Laser, 🔮 Rimbalzo, 💥 Impulso, 🛡️ Riparo. Unisci uguali per salire di tier.</div>
-        <div><strong>1. Genera (-1/10 ⚡):</strong> crea 1 modulo (Dorato ogni 8).</div>
-        <div><strong>2. Surge (-1/10 ⚡):</strong> spinta rapida (Dorato in stallo).</div>
-        <div><strong>3. Shock (20⚡ · ÷2):</strong> elimina metà bassa griglia + Score ÷2 con zoom.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere tier diversi.</div>
-        <div><strong>🗑️ Ricicla (-1/10):</strong> toglie 1/10 energia con zoom.</div>
-        <div><strong>🅿️ PARK:</strong> dopo 15s fermo parte countdown 5s → distruzione.</div>
-        <div><strong>💚 Scafo:</strong> +1 ogni 20s + capsule 🔧 nell'arena.</div>
+        <div><strong>🧩 Pezzi:</strong> ⚡ Laser, 🔮 Rimbalzo, 💥 Impulso, 🛡️ Riparo. Unisci due uguali per farli salire.</div>
+        <div><strong>1. Genera (-1/10 ⚡):</strong> porta un nuovo pezzo (ogni 8 è Dorato).</div>
+        <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido se sei bloccato.</div>
+        <div><strong>3. Shock (20⚡ · ÷2):</strong> toglie metà pezzi più deboli e dimezza i punti.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere pezzi di livello diverso.</div>
+        <div><strong>🗑️ Ricicla (-1/10):</strong> elimina un pezzo e toglie 1/10 di energia.</div>
+        <div><strong>🅿️ PARK:</strong> 15s di attesa + 5s di allarme, poi il pezzo esplode.</div>
+        <div><strong>💚 Scafo:</strong> +1 ogni 20s e capsule 🔧 da toccare al volo.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
@@ -566,7 +566,7 @@
         merge: "Trascina due moduli uguali uno sull'altro per fonderli.",
         synergy: "Le linee dorate collegano coppie fondibili; ×N = sinergia.",
         reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo.",
-        recycle: "Ricicla toglie 1/10 energia con effetto zoom.",
+        recycle: "Ricicla toglie 1/10 energia.",
         cannonCap: "Cannoni in rosso = tetto ridotto da PARK.",
         repair: "Tocca la capsula 🔧 nell'arena per riparare lo scafo."
       };
@@ -1210,7 +1210,7 @@
         } else {
           dstArr[target.index] = mod; getArr(source)[index] = dstMod;
           if (source === "reserve") { state.seizedSlots[index] = null; state.parkIdleTimers[index] = 0; state.parkIds[index] = null; }
-          if (target.kind === "reserve") { state.seizedSlots[target.index] = null; state.parkIdleTimers[target.index] = 0; state.parkIds[target.index] = mod.id; }
+          if (target.kind === "reserve") { state.parkIdleTimers[target.index] = 0; state.parkIds[target.index] = mod.id; }
           renderBoard();
         }
         renderHud();
