@@ -333,7 +333,7 @@
       max-height: 92dvh; overflow-y: auto;
     }
     .modal.fit-one-page {
-      max-height: 95dvh;
+      max-height: 96dvh;
       overflow: hidden;
       gap: 6px;
       padding: 10px 12px;
@@ -347,21 +347,21 @@
       background: rgba(7, 13, 26, 0.88);
       border: 1px solid rgba(147, 174, 208, 0.24);
       border-radius: 10px; padding: 6px 8px;
-      font-size: 9.8px; line-height: 1.28; color: #e2e8f0;
+      font-size: 9.8px; line-height: 1.3; color: #e2e8f0;
     }
     .guide-box strong { display: block; color: #fde047; font-size: 10.2px; margin-bottom: 1px; }
     .guide-btns {
       background: rgba(7, 13, 26, 0.88);
       border: 1px solid rgba(56, 232, 255, 0.25);
       border-radius: 10px; padding: 6px 8px;
-      text-align: left; font-size: 9.4px; line-height: 1.3; color: #dbeafe;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px;
+      text-align: left; font-size: 9.4px; line-height: 1.34; color: #dbeafe;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px;
     }
     .guide-btns-title { grid-column: 1 / -1; font-weight: 800; color: #fde047; font-size: 10px; }
     .intro-play { padding: 9px; font-size: 13px; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
-    .rules-list { text-align: left; font-size: 10px; line-height: 1.32; display: flex; flex-direction: column; gap: 4px; background: rgba(7, 13, 26, 0.82); border: 1px solid rgba(147, 174, 208, 0.2); border-radius: 10px; padding: 8px 10px; }
+    .rules-list { text-align: left; font-size: 10px; line-height: 1.36; display: flex; flex-direction: column; gap: 4px; background: rgba(7, 13, 26, 0.82); border: 1px solid rgba(147, 174, 208, 0.2); border-radius: 10px; padding: 8px 10px; }
     .name-row { display: flex; gap: 6px; }
     .name-input { flex: 1; background: #070d1a; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
     .lb-list { display: flex; flex-direction: column; gap: 5px; text-align: left; max-height: 230px; overflow-y: auto; }
@@ -394,20 +394,20 @@
       <p class="intro-sub">Unisci i pezzi uguali, fai sparare i cannoni e difendi la nave!</p>
 
       <div class="guide-compact">
-        <div class="guide-box"><strong>🧩 Unisci &amp; FEVER</strong>Trascina due pezzi uguali per farli crescere. Più fusioni = carica FEVER!</div>
-        <div class="guide-box"><strong>🔫 Cannoni</strong>Al massimo 6 sparano. Se si toccano sono più forti, le linee indicano chi puoi unire.</div>
-        <div class="guide-box"><strong>🅿️ PARK (15s+5s)</strong>Se un pezzo resta fermo 15s parte il conto di 5s e poi si rompe.</div>
-        <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>La nave si cura di +1 ogni 20s. Tocca le capsule 🔧 che cadono.</div>
+        <div class="guide-box"><strong>🧩 Unisci &amp; 🔥 FEVER</strong>Trascina due pezzi uguali per farli salire. Ogni unione carica FEVER: al 100% i cannoni sparano più forte e più in fretta!</div>
+        <div class="guide-box"><strong>🔫 Cannoni</strong>Al massimo 6 sparano. Se sono vicini fanno più danni e le linee dorate ti mostrano chi puoi unire.</div>
+        <div class="guide-box"><strong>🅿️ PARK (15s + 5s)</strong>Parcheggio di riserva: se un pezzo resta fermo 15s parte l'allarme di 5s e poi si rompe.</div>
+        <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>La nave si cura di +1 ogni 20s. Tocca le capsule 🔧 nell'arena per ripararla subito.</div>
       </div>
 
       <div class="guide-btns">
         <div class="guide-btns-title">🎛️ Cosa fanno i pulsanti</div>
-        <div><strong>1. Genera (-1/10⚡):</strong> chiama un pezzo nuovo.</div>
-        <div><strong>2. Surge (-1/10⚡):</strong> dà una spinta o un pezzo Dorato.</div>
-        <div><strong>3. Shock (20⚡):</strong> via metà pezzi piccoli, punti a metà.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi diversi.</div>
-        <div><strong>🗑️ Ricicla (-1/10):</strong> butti un pezzo e perdi 1/10 ⚡.</div>
-        <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, coppa, musica e suoni.</div>
+        <div><strong>1. Genera (-1/10⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
+        <div><strong>2. Surge (-1/10⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
+        <div><strong>3. Shock (-1/2 score):</strong> toglie metà dei pezzi più piccoli e dimezza i punti.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
+        <div><strong>🗑️ Ricicla (-1/10):</strong> butti un pezzo e perdi 1/10 di energia.</div>
+        <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, classifica, musica e suoni.</div>
       </div>
 
       <button class="btn primary intro-play" id="btnStartGame" type="button">▶️ Gioca ora!</button>
@@ -471,7 +471,7 @@
     <div class="actions">
       <button class="btn primary" id="btnSpawn" type="button">1. Genera (-1/10 ⚡)</button>
       <button class="btn" id="btnSurge" type="button">2. Surge (-1/10 ⚡)</button>
-      <button class="btn shock" id="btnShock" type="button">3. Shock (20⚡ · ÷2)</button>
+      <button class="btn shock" id="btnShock" type="button">3. Shock (-1/2 score)</button>
       <button class="btn catalyst" id="btnCatalyst" type="button">4. 🧬 T-1</button>
     </div>
   </div>
@@ -481,13 +481,13 @@
       <h2>📋 Guida per tutti</h2>
       <div class="rules-list">
         <div><strong>🧩 Pezzi:</strong> ⚡ Laser, 🔮 Rimbalzo, 💥 Impulso, 🛡️ Riparo. Unisci due uguali per farli salire.</div>
+        <div><strong>🔥 FEVER:</strong> barra in alto a destra. Si riempie unendo pezzi e attiva una raffica super veloce.</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> porta un nuovo pezzo (ogni 8 è Dorato).</div>
-        <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido se sei bloccato.</div>
-        <div><strong>3. Shock (20⚡ · ÷2):</strong> toglie metà pezzi più deboli e dimezza i punti.</div>
+        <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato.</div>
+        <div><strong>3. Shock (-1/2 score):</strong> libera metà griglia dai pezzi più piccoli e dimezza i punti.</div>
         <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10):</strong> elimina un pezzo e toglie 1/10 di energia.</div>
-        <div><strong>🅿️ PARK:</strong> 15s di attesa + 5s di allarme, poi il pezzo esplode.</div>
-        <div><strong>💚 Scafo:</strong> +1 ogni 20s e capsule 🔧 da toccare al volo.</div>
+        <div><strong>🅿️ PARK &amp; 💚 Scafo:</strong> 15s + 5s in PARK; nave +1 ogni 20s + capsule 🔧.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
