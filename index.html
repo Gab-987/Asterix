@@ -424,7 +424,7 @@
       <div class="guide-btns">
         <div class="guide-btns-title">🎛️ Cosa fanno i pulsanti</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
-        <div><strong>2. Surge (-1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
+        <div><strong>2. Surge (30s · -1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni premuto finché si riempie; toglie metà dei pezzi più piccoli e dimezza i punti.</div>
         <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> butti un pezzo e perdi il 10% di energia.</div>
@@ -508,7 +508,7 @@
         <div><strong>🔫 Cannoni infiniti:</strong> evoluzione continua (forma, canne, colori e satelliti) senza scritte in arena.</div>
         <div><strong>🔥 FEVER:</strong> barra in alto a destra. Si riempie unendo pezzi e attiva una raffica super veloce.</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
-        <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato.</div>
+        <div><strong>2. Surge (30s · -1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato; si ricarica ogni 30 secondi.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni pigiato finché si riempie tutto il pulsante; rimuove metà dei pezzi più piccoli e dimezza i punti.</div>
         <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> elimina un pezzo e toglie il 10% di energia.</div>
@@ -567,6 +567,7 @@
       const PARK_DESTRUCT_COUNTDOWN = 5.0;
       const SHOCK_COST = 20;
       const SHOCK_HOLD_DURATION = 2.0;
+      const SURGE_COOLDOWN = 30.0;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff", hue: 192 },
@@ -737,7 +738,8 @@
         sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null,
         valueZoomAnim: false,
         shockHolding: false,
-        shockHoldElapsed: 0
+        shockHoldElapsed: 0,
+        surgeCooldown: 0
       };
 
       const appRootEl = document.getElementById("appRoot");
@@ -1390,6 +1392,9 @@
         state.time += dt; state.runElapsed += dt;
         computeTension();
         updateShockHold(dt);
+        if (state.surgeCooldown > 0) {
+          state.surgeCooldown = Math.max(0, state.surgeCooldown - dt);
+        }
 
         state.hullRegenTimer += dt;
         if (state.hullRegenTimer >= HULL_REGEN_INTERVAL) {
@@ -1512,7 +1517,6 @@
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Satelliti leggeri in rotazione continua
         if (evo.satellites > 0) {
           const orbitR = r + 7 + (evo.evo % 2) * 2.5;
           const speed = (0.9 + evo.evo * 0.22) * (slotIdx % 2 === 0 ? 1 : -1);
@@ -1527,7 +1531,6 @@
           }
         }
 
-        // Canne orientate verso il bersaglio
         ctx.save();
         ctx.rotate(aim + Math.PI / 2);
         const len = 13 + Math.min(10, evo.evo * 2.4) - recoilPx;
@@ -1543,7 +1546,6 @@
         }
         ctx.restore();
 
-        // Scafo poligonale in evoluzione continua
         ctx.save();
         ctx.rotate(state.time * 0.35 * (slotIdx % 2 === 0 ? 1 : -1));
         ctx.fillStyle = evo.primary;
@@ -1563,7 +1565,6 @@
         ctx.stroke();
         ctx.restore();
 
-        // Nucleo centrale
         ctx.fillStyle = "rgba(6, 11, 24, 0.75)";
         ctx.beginPath();
         ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
@@ -1622,7 +1623,12 @@
         catBtn.textContent = "4. 🧬 T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1) + " (" + catCost + "⚡)";
         catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
-        document.getElementById("btnSurge").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
+        const surgeBtn = document.getElementById("btnSurge");
+        const surgeReady = !(state.introOpen || state.energy < 1 || state.gameOver || gridFull || state.surgeCooldown > 0);
+        surgeBtn.disabled = !surgeReady;
+        surgeBtn.textContent = state.surgeCooldown > 0
+          ? "2. Surge (" + Math.ceil(state.surgeCooldown) + "s)"
+          : "2. Surge (-1/10 ⚡)";
         const shockEnabled = canActivateShock();
         btnShockEl.disabled = !shockEnabled;
         if (!shockEnabled && state.shockHolding) cancelShockHold(false);
@@ -1657,9 +1663,11 @@
         }
       });
       document.getElementById("btnSurge").addEventListener("click", function () {
+        if (state.surgeCooldown > 0) return;
         if (state.energy >= 1 && !isGridFull()) {
           const cost = Math.floor(state.energy / 10);
           state.energy = Math.max(0, state.energy - cost);
+          state.surgeCooldown = SURGE_COOLDOWN;
           addModuleSafe(createModule(1, !hasAnyMerge(), false));
           renderHud();
         }
@@ -1709,6 +1717,7 @@
 
       function resetGame() {
         cancelShockHold(false);
+        state.surgeCooldown = 0;
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
         resetSeizeTimer(); state.hp = 100; state.hullRegenTimer = 0; state.energy = 25; state.score = 0; state.wave = 1;
