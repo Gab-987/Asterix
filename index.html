@@ -426,7 +426,7 @@
     </div>
     <div class="arena-wrap" id="arenaWrap">
       <canvas id="arena"></canvas>
-      <div class="rift-badge" id="riftBadge">Rift: Normale</div>
+      <div class="rift-badge" id="riftBadge">S1 · Normale</div>
       <div class="cannons-badge" id="cannonsBadge">Cannoni: 0/6</div>
       <div class="quest-chip" id="questChip">🎯 Missione: 0/2 merge</div>
       <div class="combo-badge" id="comboBadge">COMBO x2</div>
@@ -474,17 +474,14 @@
 
   <div class="overlay" id="rulesModal">
     <div class="modal">
-      <h2>🎁 Come funzionano i regali</h2>
+      <h2>🎁 Scalata infinita e regole</h2>
       <div class="rules-list">
-        <div><strong>🎯 Bocche di fuoco (cap dinamico):</strong> partono da 6 e scendono di 1 per ogni modulo in PARK (5/6, 4/6, 3/6, min 1/6, numero in rosso se sequestrati).</div>
-        <div><strong>⏹️ Griglia 7x4 piena:</strong> il timer dei 5s si ferma e la barra resta piena; non entrano nuove carte in PARK.</div>
-        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un cannone va in PARK e la griglia viene compattata senza buchi centrali; rientra solo su azione manuale.</div>
-        <div><strong>🎲 Crit Merge:</strong> piccola probabilità di salto +1 tier extra o overclock immediato.</div>
-        <div><strong>🔥 Fever Meter:</strong> riempilo con fusioni e kill per scatenare cadenza extra.</div>
-        <div><strong>✨ Modulo Dorato (ogni 8 spawn):</strong> esce un modulo raro T2 con 2x.</div>
-        <div><strong>🎁 Regalo Kill (ogni 25 asteroidi):</strong> +15 Energia e un Modulo Dorato T2.</div>
-        <div><strong>🔧 Capsula Riparazione (rara):</strong> toccala nell'arena per riparare lo scafo (+18 HP).</div>
-        <div><strong>🌈 Asteroide Prismatico:</strong> esplode in 18 schegge che colpiscono gli altri asteroidi.</div>
+        <div><strong>🚀 Settori infiniti (∞):</strong> ogni 5 ondate cambia Settore con cicli ∞, mutazioni cumulative e bonus energia/FEVER.</div>
+        <div><strong>🧬 Anomalie continue:</strong> asteroidi rigeneranti (Ondata 6+), scudati (Ondata 10+) e Nuclei Energetici che ricaricano FEVER.</div>
+        <div><strong>🎯 Bocche di fuoco:</strong> 5/6, 4/6, 3/6 con numero in rosso se sequestrati in PARK.</div>
+        <div><strong>📦 PARK uno alla volta (5s):</strong> a griglia piena un cannone va in PARK e la griglia viene compattata senza buchi centrali.</div>
+        <div><strong>🎲 Crit Merge & Fever:</strong> fusioni critiche (+2 tier / 2X) e FEVER per cadenza extra.</div>
+        <div><strong>✨ Regali:</strong> Modulo Dorato ogni 8 spawn, +15⚡ e Dorato ogni 25 kill, capsule 🔧 e asteroidi prismatici.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
@@ -542,10 +539,17 @@
       };
       const TYPE_KEYS = Object.keys(TYPES);
       const MODIFIERS = [
-        "Rift: Normale",
-        "Rift: Proiettili x2",
-        "Rift: Sciame Veloce",
-        "Rift: Corazza Pesante"
+        "Normale",
+        "Proiettili x2",
+        "Sciame Veloce",
+        "Corazza Pesante"
+      ];
+      const SECTORS = [
+        { name: "Settore I · Nebulosa",      accent: "#38e8ff", perk: "Base" },
+        { name: "Settore II · Risonanza",     accent: "#c084fc", perk: "Rimbalzi +1" },
+        { name: "Settore III · Sovraccarico", accent: "#ffb020", perk: "AOE +20%" },
+        { name: "Settore IV · Prismatico",    accent: "#ff4d6d", perk: "Crit +10%" },
+        { name: "Settore V · Singolarità",   accent: "#22e584", perk: "Energia +25%" }
       ];
       const PRISM_COLORS = ["#ff2a85", "#ff9f1c", "#ffe66d", "#2ec4b6", "#38e8ff", "#b85cff"];
 
@@ -560,7 +564,7 @@
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
         reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (5/6, 4/6, 3/6) senza buchi centrali.",
         recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
-        cannonCap: "Il tetto dei cannoni attivi si adatta ai moduli in PARK; gli altri restano per merge e sinergie.",
+        cannonCap: "Il numero prima di / diventa rosso quando un cannone è in PARK.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
         prismatic: "Asteroide prismatico: se lo abbatti rilascia schegge che colpiscono gli altri.",
         combo: "Catena di fusioni: a x3 il prossimo modulo parte con 2X."
@@ -584,6 +588,19 @@
           alpha: 0.25 + Math.random() * 0.55
         };
       });
+
+      function getSectorInfo(wave) {
+        const idx = Math.floor((Math.max(1, wave) - 1) / 5);
+        const base = SECTORS[idx % SECTORS.length];
+        const cycle = Math.floor(idx / SECTORS.length);
+        return {
+          index: idx + 1,
+          cycle: cycle,
+          name: base.name + (cycle > 0 ? " ∞" + (cycle + 1) : ""),
+          accent: base.accent,
+          perk: base.perk
+        };
+      }
 
       function loadBest() {
         try {
@@ -754,6 +771,10 @@
         nextGiftKills: 25,
         nextOverclockReady: false,
         fireRateMult: 1,
+        ascBounceBonus: 0,
+        ascAoeMult: 1,
+        ascCritBonus: 0,
+        ascEnergyMult: 1,
         buffFire: 0,
         buffSpawn: 0,
         buffShield: 0,
@@ -844,7 +865,7 @@
         if (coachState.muted || state.gameOver) return;
         if (hasAnyMerge()) { triggerCoach("merge"); return; }
         if (synergySvg.querySelector("line")) { triggerCoach("synergy"); return; }
-        if (getGridModuleCount() > getEffectiveCannonCap()) { triggerCoach("cannonCap"); return; }
+        if (getEffectiveCannonCap() < MAX_ACTIVE_CANNONS) { triggerCoach("cannonCap"); return; }
         if (isGridFull()) { triggerCoach("reserve"); return; }
         if (state.energy < 10 && getGridModuleCount() >= 3) { triggerCoach("recycle"); }
       }
@@ -868,10 +889,11 @@
         if (q.kind !== kind) return;
         state.questProgress += amount;
         if (state.questProgress >= q.target) {
-          state.energy += q.reward;
+          const reward = Math.round(q.reward * state.ascEnergyMult);
+          state.energy += reward;
           state.score += 60 * state.wave;
           state.fever = Math.min(100, state.fever + 35);
-          showToast("🎯 Missione! +" + q.reward + " ⚡ & +FEVER");
+          showToast("🎯 Missione! +" + reward + " ⚡ & +FEVER");
           playTriumphFanfare();
           state.questIdx = (state.questIdx + 1) % QUEST_POOL.length;
           state.questProgress = 0;
@@ -1354,7 +1376,7 @@
           renderBoard();
           return true;
         }
-        state.energy += 8;
+        state.energy += Math.round(8 * state.ascEnergyMult);
         renderHud();
         return false;
       }
@@ -1581,7 +1603,7 @@
         if (target.kind === "trash") {
           getArr(source)[index] = null;
           if (source === "reserve") state.seizedSlots[index] = null;
-          state.energy += Math.max(4, mod.tier * 5);
+          state.energy += Math.round(Math.max(4, mod.tier * 5) * state.ascEnergyMult);
           playTone(220, 0.1, "triangle", 0.06);
           renderBoard();
           renderHud();
@@ -1605,13 +1627,13 @@
             recallSeizedModulesIfSpace(true);
           }
         } else if (dstMod.type === mod.type && dstMod.tier === mod.tier) {
-          const crit = Math.random() < 0.14;
+          const crit = Math.random() < (0.14 + state.ascCritBonus);
           const nextTier = Math.min(8, dstMod.tier + (crit ? 2 : 1));
           const isRare = dstMod.rare || mod.rare || nextTier >= 4 || crit;
           state.combo += 1;
           state.comboTimer = 4.6;
           state.fever = Math.min(100, state.fever + (crit ? 28 : 16));
-          const bonusEnergy = Math.min(16, state.combo * 2 + (crit ? 5 : 0));
+          const bonusEnergy = Math.round(Math.min(16, state.combo * 2 + (crit ? 5 : 0)) * state.ascEnergyMult);
           state.energy += bonusEnergy;
           dstArr[target.index] = {
             id: dstMod.id,
@@ -1720,16 +1742,31 @@
         return Math.min(5, Math.max(1, 1 + Math.floor((byTime + byWave) / 2)));
       }
 
+      function damageEnemy(e, dmg) {
+        if (e.shield > 0) {
+          const absorbed = Math.min(e.shield, dmg);
+          e.shield -= absorbed;
+          const rem = dmg - absorbed;
+          e.hp -= rem;
+        } else {
+          e.hp -= dmg;
+        }
+        e.hitFlash = 1;
+      }
+
       function spawnEnemy() {
         const w = Math.max(80, canvas.width);
         const isHeavy = state.modifierIdx === 3;
         const isFast = state.modifierIdx === 2;
         const visualTier = getAsteroidVisualTier();
-        const timeScale = 1 + Math.min(1.65, (state.runElapsed / 220) * 0.38);
-        const waveScale = 1 + Math.min(2.8, (state.wave - 1) * 0.065);
+        const timeScale = 1 + Math.min(2.2, (state.runElapsed / 220) * 0.42);
+        const waveScale = 1 + Math.min(3.5, (state.wave - 1) * 0.07);
         const hpBase = (20 + state.wave * 6.5) * timeScale * waveScale * (isHeavy ? 1.18 : 1);
         const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
         const radius = (sides === 6 ? 25 : 18) + (visualTier - 1) * 1.5;
+        const hasRegen = state.wave >= 6 && Math.random() < Math.min(0.32, 0.08 + state.wave * 0.01);
+        const hasShield = state.wave >= 10 && Math.random() < Math.min(0.28, 0.06 + state.wave * 0.009);
+        const isCore = state.wave >= 4 && Math.random() < 0.14;
         state.enemies.push({
           x: 28 + Math.random() * Math.max(20, w - 56),
           y: -radius - 16,
@@ -1737,10 +1774,14 @@
           baseR: radius,
           hp: hpBase,
           maxHp: hpBase,
+          shield: hasShield ? hpBase * 0.45 : 0,
+          maxShield: hasShield ? hpBase * 0.45 : 0,
+          regen: hasRegen ? hpBase * 0.035 : 0,
+          core: isCore,
           visualTier: visualTier,
           prismatic: false,
           hitFlash: 0,
-          speed: (20 + Math.min(30, state.wave * 1.3)) * (isFast ? 1.28 : 1),
+          speed: (20 + Math.min(32, state.wave * 1.3)) * (isFast ? 1.28 : 1),
           sides: sides,
           rot: Math.random() * Math.PI * 2
         });
@@ -1757,6 +1798,10 @@
           baseR: radius,
           hp: hpBase,
           maxHp: hpBase,
+          shield: 0,
+          maxShield: 0,
+          regen: 0,
+          core: true,
           visualTier: 5,
           prismatic: true,
           hitFlash: 0,
@@ -1834,16 +1879,14 @@
             mod.cooldown = 1.65;
             mod.recoil = 0.7;
             const dmg = mod.tier * 6.5 * rareMult;
-            target.hp -= dmg;
-            target.hitFlash = 1;
+            damageEnemy(target, dmg);
             state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#22e584", life: 0.14 });
             spawnText(target.x, Math.max(24, target.y - target.r - 12), String(Math.round(dmg)), "#22e584");
           } else if (mod.type === "laser") {
             mod.cooldown = 1.1;
             mod.recoil = 1;
             const dmg = mod.tier * 11 * rareMult * (mod.overclock ? 1.5 : 1) * (1 + syn * 0.12);
-            target.hp -= dmg;
-            target.hitFlash = 1;
+            damageEnemy(target, dmg);
             state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: mod.rare ? "#fde047" : "#38e8ff", life: 0.16 });
             spawnText(target.x, Math.max(24, target.y - target.r - 12), String(Math.round(dmg)), "#38e8ff");
           } else if (mod.type === "bounce") {
@@ -1861,25 +1904,33 @@
                 vx: Math.cos(ang + sp) * 265,
                 vy: Math.sin(ang + sp) * 265,
                 dmg: mod.tier * 9 * rareMult,
-                bounces: 2 + Math.floor(mod.tier / 3),
+                bounces: 2 + Math.floor(mod.tier / 3) + state.ascBounceBonus,
                 color: mod.rare ? "#fde047" : "#e879f9"
               });
             }
           } else if (mod.type === "pulse") {
             mod.cooldown = 1.9;
             mod.recoil = 1.15;
-            const dmg = mod.tier * 13 * rareMult;
+            const dmg = mod.tier * 13 * rareMult * state.ascAoeMult;
             state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
             visibleEnemies.forEach(function (e) {
-              if (Math.hypot(e.x - target.x, e.y - target.y) < 105 + mod.tier * 6) {
-                e.hp -= dmg;
-                e.hitFlash = 1;
+              if (Math.hypot(e.x - target.x, e.y - target.y) < (105 + mod.tier * 6) * state.ascAoeMult) {
+                damageEnemy(e, dmg);
                 for (let k = 0; k < 4; k++) state.particles.push({ x: e.x, y: e.y, life: 0.25, color: "#ffb020" });
               }
             });
             spawnText(target.x, Math.max(28, target.y - target.r - 16), "AOE " + Math.round(dmg), "#ffb020");
           }
         }
+      }
+
+      function applySectorMutation(sectorIndex) {
+        const mod = (sectorIndex - 1) % 5;
+        if (mod === 1) state.ascBounceBonus += 1;
+        else if (mod === 2) state.ascAoeMult = Math.min(2.2, state.ascAoeMult + 0.2);
+        else if (mod === 3) state.ascCritBonus = Math.min(0.35, state.ascCritBonus + 0.08);
+        else if (mod === 4) state.ascEnergyMult = Math.min(2.5, state.ascEnergyMult + 0.25);
+        else state.fireRateMult = Math.min(2.4, state.fireRateMult + 0.12);
       }
 
       function updateArena(dt) {
@@ -2018,17 +2069,26 @@
         state.waveTimer += dt;
         if (state.waveTimer >= 12) {
           state.waveTimer = 0;
+          const prevSector = getSectorInfo(state.wave).index;
           state.wave += 1;
           saveBest();
-          state.modifierIdx = Math.floor((state.wave - 1) / 5) % MODIFIERS.length;
-          document.getElementById("riftBadge").textContent = MODIFIERS[state.modifierIdx];
+          const sector = getSectorInfo(state.wave);
+          state.modifierIdx = (state.wave - 1) % MODIFIERS.length;
+          document.getElementById("riftBadge").textContent = "S" + sector.index + " · " + MODIFIERS[state.modifierIdx];
+          if (sector.index !== prevSector) {
+            applySectorMutation(sector.index);
+            state.energy += Math.round(12 * state.ascEnergyMult);
+            state.fever = Math.min(100, state.fever + 30);
+            showToast("🚀 " + sector.name + " · " + sector.perk);
+            playTriumphFanfare();
+          }
           if (state.wave % 10 === 0) {
             state.buffPickerTimer = 8;
             buffPickerEl.classList.add("show");
             playTriumphFanfare();
           }
         }
-        if (Math.random() < dt * (0.58 + state.wave * 0.065)) spawnEnemy();
+        if (Math.random() < dt * (0.58 + Math.min(1.4, state.wave * 0.065))) spawnEnemy();
         fireModules(dt);
 
         for (let i = 0; i < state.projectiles.length; i++) {
@@ -2043,8 +2103,7 @@
             const e = state.enemies[j];
             if (!isEnemyReadyToBeHit(e)) continue;
             if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 7) {
-              e.hp -= p.dmg;
-              e.hitFlash = 1;
+              damageEnemy(e, p.dmg);
               p.bounces--;
               spawnText(e.x, Math.max(24, e.y - e.r - 10), String(Math.round(p.dmg)), p.color);
               break;
@@ -2066,8 +2125,7 @@
             const key = e.x.toFixed(0) + "_" + j;
             if (sh.hitIds.has(key)) continue;
             if (Math.hypot(e.x - sh.x, e.y - sh.y) < e.r + 8) {
-              e.hp -= sh.dmg;
-              e.hitFlash = 1;
+              damageEnemy(e, sh.dmg);
               sh.hitIds.add(key);
               sh.life = Math.min(sh.life, 0.14);
               spawnText(e.x, Math.max(22, e.y - e.r - 12), "SHARD " + Math.round(sh.dmg), sh.color);
@@ -2082,6 +2140,9 @@
           e.y += e.speed * dt;
           e.rot += dt * (e.prismatic ? 2.2 : (e.sides === 6 ? 0.7 : 1.3));
           e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 7);
+          if (e.regen > 0 && e.hp > 0 && e.hp < e.maxHp) {
+            e.hp = Math.min(e.maxHp, e.hp + e.regen * dt);
+          }
           if (e.y >= canvas.height - 16) {
             if (state.buffShield <= 0) {
               state.hp -= e.prismatic ? 12 : Math.max(3.5, e.sides * 1.2);
@@ -2097,18 +2158,23 @@
               if (e.prismatic) {
                 explodePrismatic(e);
                 state.score += 120 * state.wave;
-                state.energy += 18;
+                state.energy += Math.round(18 * state.ascEnergyMult);
                 state.fever = Math.min(100, state.fever + 24);
               } else {
                 state.score += 10 * state.wave;
-                state.energy += 2;
-                state.fever = Math.min(100, state.fever + 4);
+                state.energy += Math.round(2 * state.ascEnergyMult);
+                state.fever = Math.min(100, state.fever + (e.core ? 14 : 4));
+                if (e.core) {
+                  for (let k = 0; k < state.grid.length; k++) {
+                    if (state.grid[k]) state.grid[k].cooldown = Math.max(0, state.grid[k].cooldown - 0.35);
+                  }
+                }
               }
               state.kills += 1;
               advanceQuest("kills", 1);
               if (state.kills >= state.nextGiftKills) {
                 state.nextGiftKills += 25;
-                state.energy += 15;
+                state.energy += Math.round(15 * state.ascEnergyMult);
                 const added = addModuleSafe(createModule(2, true));
                 playTriumphFanfare();
                 showToast(added ? "🎁 25 kill! +15⚡ & Modulo Dorato" : "🎁 25 kill! +15⚡ (griglia piena)");
@@ -2150,6 +2216,7 @@
       }
 
       function drawBackdrop() {
+        const sector = getSectorInfo(state.wave);
         const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
         grad.addColorStop(0, "#050916");
         grad.addColorStop(0.6, state.feverTimer > 0 ? "#241309" : (state.tension > 0.6 ? "#1b0d24" : "#081226"));
@@ -2157,7 +2224,7 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.strokeStyle = state.tension > 0.6 ? "rgba(244, 63, 94, 0.08)" : "rgba(56, 232, 255, 0.06)";
+        ctx.strokeStyle = sector.accent + "14";
         ctx.lineWidth = 1;
         const step = 36;
         const offset = (state.time * (14 + state.tension * 28)) % step;
@@ -2366,6 +2433,14 @@
         ctx.save();
         ctx.translate(e.x, e.y);
 
+        if (e.shield > 0) {
+          ctx.strokeStyle = "#38e8ff";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR + 8.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         if (vt >= 3) {
           ctx.save();
           ctx.rotate(-(e.rot || 0) * 0.7);
@@ -2380,10 +2455,10 @@
         }
 
         ctx.rotate(e.rot || 0);
-        ctx.shadowColor = pal.glow;
+        ctx.shadowColor = e.regen > 0 ? "#22e584" : pal.glow;
         ctx.shadowBlur = 12 + vt * 4;
         ctx.fillStyle = (e.hitFlash || 0) > 0.25 ? "#fff7ed" : pal.fill;
-        ctx.strokeStyle = pal.stroke;
+        ctx.strokeStyle = e.regen > 0 ? "#22e584" : pal.stroke;
         ctx.lineWidth = 1.8 + vt * 0.35;
 
         ctx.beginPath();
@@ -2398,7 +2473,12 @@
         ctx.fill();
         ctx.stroke();
 
-        if (vt >= 2) {
+        if (e.core) {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(0, 0, visualR * 0.26, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (vt >= 2) {
           const pulse = 0.8 + 0.2 * Math.sin(state.time * 6 + e.x);
           ctx.fillStyle = pal.core;
           ctx.globalAlpha = 0.75;
@@ -2406,16 +2486,6 @@
           ctx.arc(0, 0, visualR * 0.32 * pulse, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
-        }
-
-        if (vt >= 4) {
-          ctx.fillStyle = pal.stroke;
-          for (let k = 0; k < 3; k++) {
-            const a = (k / 3) * Math.PI * 2;
-            ctx.beginPath();
-            ctx.arc(Math.cos(a) * (visualR + 2), Math.sin(a) * (visualR + 2), 2.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
         }
 
         ctx.restore();
@@ -2679,7 +2749,8 @@
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0;
         state.wave = 1; state.waveTimer = 0; state.runElapsed = 0; state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0;
         state.spawnCount = 0; state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
-        state.fireRateMult = 1; state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
+        state.fireRateMult = 1; state.ascBounceBonus = 0; state.ascAoeMult = 1; state.ascCritBonus = 0; state.ascEnergyMult = 1;
+        state.buffFire = 0; state.buffSpawn = 0; state.buffShield = 0; state.buffPickerTimer = 0;
         state.modifierIdx = 0; state.tension = 0;
         state.combo = 0; state.comboTimer = 0; state.fever = 0; state.feverTimer = 0; state.hitstop = 0;
         state.questIdx = 0; state.questProgress = 0;
@@ -2691,7 +2762,7 @@
         hideCoach();
         toastEl.classList.remove("show");
         buffPickerEl.classList.remove("show");
-        document.getElementById("riftBadge").textContent = MODIFIERS[0];
+        document.getElementById("riftBadge").textContent = "S1 · " + MODIFIERS[0];
         document.getElementById("rulesModal").classList.remove("show");
         document.getElementById("lbModal").classList.remove("show");
         document.getElementById("gameOver").classList.remove("show");
