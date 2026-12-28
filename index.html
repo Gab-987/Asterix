@@ -37,7 +37,7 @@
       gap: 4px;
     }
     .app.shock-gold { animation: shockGold 0.42s ease; }
-    .app.shock-violet { animation: shockViolet 0.46s ease; }
+    .app.shock-violet { animation: shockViolet 0.52s ease; }
     .app.shock-red { animation: shockRed 0.42s ease; }
     .hud {
       display: grid; grid-template-columns: repeat(5, 1fr) auto auto auto auto; gap: 4px; align-items: center;
@@ -218,6 +218,7 @@
       animation: seizeBlink 0.48s ease-in-out infinite;
     }
     .cell.merge-flash { animation: mergeBurst 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .cell.shock-blast { animation: shockBlast 0.58s cubic-bezier(0.16, 1, 0.3, 1); }
     .module {
       width: 94%; height: 94%; border-radius: 7px;
       display: flex; align-items: center; justify-content: center;
@@ -339,8 +340,8 @@
       box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
     }
     .btn.shock {
-      background: linear-gradient(135deg, #7c3aed, #38e8ff); color: #050811; border: none;
-      box-shadow: 0 4px 16px rgba(56, 232, 255, 0.32);
+      background: linear-gradient(135deg, #7c3aed, #ff4d6d); color: #ffffff; border: none;
+      box-shadow: 0 4px 16px rgba(184, 92, 255, 0.42);
     }
     .btn.catalyst {
       background: linear-gradient(135deg, #ec4899, #f59e0b); color: #070b14; border: none;
@@ -348,6 +349,22 @@
     }
     .btn.gold { background: linear-gradient(135deg, #f59e0b, #eab308); color: #070b14; border: none; }
     .btn:disabled { opacity: 0.42; }
+    .score-shock-fly {
+      position: fixed;
+      left: 0; top: 0;
+      z-index: 1200;
+      pointer-events: none;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+      color: #fde047;
+      text-shadow: 0 0 26px rgba(184, 92, 255, 0.95), 0 0 54px rgba(255, 77, 109, 0.85), 0 6px 24px rgba(0, 0, 0, 0.9);
+      transform-origin: center center;
+      white-space: nowrap;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 10, 34, 0.88);
+      border: 2px solid rgba(232, 121, 249, 0.9);
+    }
     .drag-ghost {
       position: fixed; width: 62px; height: 62px; pointer-events: none; z-index: 999;
       transform: translate(-50%, -50%) scale(1.16);
@@ -443,6 +460,11 @@
       55% { transform: scale(0.94); }
       100% { transform: scale(1); box-shadow: none; }
     }
+    @keyframes shockBlast {
+      0% { transform: scale(1.25); background: rgba(232, 121, 249, 0.65); box-shadow: inset 0 0 24px #ff4d6d, 0 0 24px #b85cff; }
+      45% { transform: scale(0.75); background: rgba(255, 77, 109, 0.45); }
+      100% { transform: scale(1); background: transparent; box-shadow: none; }
+    }
     @keyframes shockGold {
       0% { box-shadow: inset 0 0 0 0 rgba(250, 204, 21, 0); }
       35% { box-shadow: inset 0 0 55px rgba(250, 204, 21, 0.36); }
@@ -450,7 +472,7 @@
     }
     @keyframes shockViolet {
       0% { box-shadow: inset 0 0 0 0 rgba(184, 92, 255, 0); }
-      35% { box-shadow: inset 0 0 65px rgba(184, 92, 255, 0.42); }
+      35% { box-shadow: inset 0 0 75px rgba(184, 92, 255, 0.55); }
       100% { box-shadow: inset 0 0 0 0 rgba(184, 92, 255, 0); }
     }
     @keyframes shockRed {
@@ -467,7 +489,7 @@
 <body>
   <div class="overlay intro-overlay show" id="introModal">
     <div class="modal">
-      <h2>🚀 RiftLoop · Ver. 2.3</h2>
+      <h2>🚀 RiftLoop · Ver. 2.4</h2>
       <p class="intro-sub">Difendi la nave dagli asteroidi! Ecco come funziona in 10 secondi:</p>
       <div class="intro-grid">
         <div class="intro-card">
@@ -480,7 +502,7 @@
         </div>
         <div class="intro-card">
           <strong>⚡ Bottoni</strong>
-          <span><b>Genera</b> crea un pezzo, <b>Surge</b> spara energia, <b>Shock</b> scossa, <b>🧬</b> Jolly 🃏.</span>
+          <span><b>Genera</b> crea un pezzo, <b>Surge</b> spara energia, <b>Shock</b> dimezza griglia & score, <b>🧬</b> Jolly.</span>
         </div>
         <div class="intro-card">
           <strong>🗑️ Ricicla</strong>
@@ -520,7 +542,7 @@
       <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
-      <div class="ver-badge" id="verBadge">Ver. 2.3</div>
+      <div class="ver-badge" id="verBadge">Ver. 2.4</div>
       <div class="fever-meter">
         <span>FEVER</span>
         <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
@@ -568,7 +590,7 @@
       <div class="rules-list">
         <div><strong>🚀 Evoluzioni cannoni:</strong> T3+ alette e canne multiple, T5+ corona orbitante, T7+ nucleo Apex, T9+ anello d'energia infinito.</div>
         <div><strong>📈 Tier infinito:</strong> nessun limite T12; le carte salgono con l'ondata e con i merge (anche critici e Jolly).</div>
-        <div><strong>⚡ Shock:</strong> scarica d'urto che danneggia e rallenta gli asteroidi in vista.</div>
+        <div><strong>💥 Shock:</strong> elimina la metà più bassa delle carte in griglia e dimezza il punteggio con esplosione.</div>
         <div><strong>🗑️ Ricicla a pagamento:</strong> costa un po' di energia per liberare subito una casella.</div>
         <div><strong>🃏 Jolly Risonante:</strong> si fonde con qualsiasi carta dello stesso tipo (anche di tier diverso).</div>
       </div>
@@ -605,7 +627,7 @@
 
   <script>
     (function () {
-      const APP_VERSION = "2.3";
+      const APP_VERSION = "2.4";
       const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -797,7 +819,8 @@
         questIdx: 0, questProgress: 0, toastTimer: 0, coachPollTimer: 0, scoreSavedThisRun: false,
         enemies: [], projectiles: [], shards: [], beams: [], particles: [], texts: [], evoRings: [],
         shake: 0, time: 0, tension: 0, gameOver: false, gameOverPlayed: false, lastTriumphAt: -99,
-        sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null
+        sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null,
+        scoreShockAnim: false
       };
 
       const appRootEl = document.getElementById("appRoot");
@@ -817,6 +840,75 @@
         appRootEl.classList.remove("shock-gold", "shock-violet", "shock-red");
         void appRootEl.offsetWidth;
         appRootEl.classList.add(kind === "violet" ? "shock-violet" : (kind === "red" ? "shock-red" : "shock-gold"));
+      }
+
+      function animateScoreHalveFullscreen(oldScore, newScore) {
+        const hudScoreEl = document.getElementById("hudScore");
+        if (!hudScoreEl) {
+          state.score = newScore;
+          return;
+        }
+        const startRect = hudScoreEl.getBoundingClientRect();
+        const cx = window.innerWidth * 0.5;
+        const cy = window.innerHeight * 0.42;
+
+        const fly = document.createElement("div");
+        fly.className = "score-shock-fly";
+        fly.textContent = String(oldScore);
+        fly.style.fontSize = "16px";
+        fly.style.left = (startRect.left + startRect.width * 0.5) + "px";
+        fly.style.top = (startRect.top + startRect.height * 0.5) + "px";
+        fly.style.transform = "translate(-50%, -50%) scale(1)";
+        document.body.appendChild(fly);
+
+        state.scoreShockAnim = true;
+
+        // Fase 1: ingrandimento esplosivo al centro schermo
+        requestAnimationFrame(function () {
+          fly.style.transition = "transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), left 0.34s cubic-bezier(0.16, 1, 0.3, 1), top 0.34s cubic-bezier(0.16, 1, 0.3, 1), font-size 0.34s ease";
+          fly.style.left = cx + "px";
+          fly.style.top = cy + "px";
+          fly.style.fontSize = "clamp(38px, 12vw, 72px)";
+          fly.style.transform = "translate(-50%, -50%) scale(1.12)";
+        });
+
+        // Fase 2: dimezzamento con lampo esplosivo
+        setTimeout(function () {
+          fly.textContent = "💥 " + String(newScore);
+          fly.style.color = "#ff4d6d";
+          fly.style.borderColor = "#fde047";
+          fly.style.transition = "transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)";
+          fly.style.transform = "translate(-50%, -50%) scale(1.26)";
+          spawnEvoRing(canvas.width * 0.5, canvas.height * 0.5, "#ff4d6d");
+          for (let k = 0; k < 28; k++) {
+            const ang = (k / 28) * Math.PI * 2;
+            state.particles.push({
+              x: canvas.width * 0.5 + Math.cos(ang) * 28,
+              y: canvas.height * 0.5 + Math.sin(ang) * 28,
+              life: 0.65,
+              color: PRISM_COLORS[k % PRISM_COLORS.length]
+            });
+          }
+        }, 380);
+
+        // Fase 3: ritorno al proprio posto nell'HUD
+        setTimeout(function () {
+          const endRect = hudScoreEl.getBoundingClientRect();
+          fly.textContent = String(newScore);
+          fly.style.transition = "transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), left 0.44s cubic-bezier(0.22, 1, 0.36, 1), top 0.44s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.44s ease, opacity 0.44s ease";
+          fly.style.left = (endRect.left + endRect.width * 0.5) + "px";
+          fly.style.top = (endRect.top + endRect.height * 0.5) + "px";
+          fly.style.fontSize = "13px";
+          fly.style.transform = "translate(-50%, -50%) scale(1)";
+          fly.style.opacity = "0.2";
+        }, 820);
+
+        setTimeout(function () {
+          state.score = newScore;
+          state.scoreShockAnim = false;
+          fly.remove();
+          renderHud();
+        }, 1280);
       }
 
       const coachState = (function () {
@@ -852,7 +944,7 @@
       }
 
       function spawnEvoRing(x, y, color) {
-        state.evoRings.push({ x: x, y: y, r: 10, maxR: 58, life: 0.58, maxLife: 0.58, color: color });
+        state.evoRings.push({ x: x, y: y, r: 10, maxR: 68, life: 0.62, maxLife: 0.62, color: color });
       }
 
       function advanceQuest(kind, amount) {
@@ -1211,15 +1303,17 @@
           });
         }
       }
-      function renderBoard(flashIdx, flashSource) {
+      function renderBoard(flashIdx, flashSource, blastIndices) {
+        const blastSet = new Set(Array.isArray(blastIndices) ? blastIndices : []);
         const allPool = state.grid.filter(Boolean).concat(state.reserve.filter(Boolean));
         const warnActive = isGridFull() && findFirstFreeParkSlot() !== -1 && state.seizeTimer > 0 && !state.seizeAnimating;
         const warnCannonIdx = warnActive && getActiveCannons().length ? getActiveCannons()[0].idx : -1;
         const warnParkIdx = warnActive ? findFirstFreeParkSlot() : -1;
         gridEl.querySelectorAll(".cell").forEach(function (cell, i) {
-          cell.innerHTML = ""; cell.classList.remove("drop-ok", "drop-merge", "match-hint", "seize-warn");
+          cell.innerHTML = ""; cell.classList.remove("drop-ok", "drop-merge", "match-hint", "seize-warn", "shock-blast");
           if (i === warnCannonIdx) cell.classList.add("seize-warn");
           if (state.grid[i]) cell.appendChild(makeModuleEl(state.grid[i], "grid", i));
+          if (blastSet.has(i)) { void cell.offsetWidth; cell.classList.add("shock-blast"); }
           if (flashSource === "grid" && flashIdx === i) { cell.classList.remove("merge-flash"); void cell.offsetWidth; cell.classList.add("merge-flash"); }
         });
         document.querySelectorAll(".reserve-slot").forEach(function (slot, i) {
@@ -1756,7 +1850,7 @@
         catBtn.textContent = "🧬 T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1) + " (" + catCost + "⚡)";
         catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 10 || state.gameOver || gridFull;
-        document.getElementById("btnShock").disabled = state.introOpen || state.energy < SHOCK_COST || state.gameOver;
+        document.getElementById("btnShock").disabled = state.introOpen || state.gameOver || state.energy < SHOCK_COST || state.scoreShockAnim || getGridModuleCount() < 2;
       }
 
       document.getElementById("btnStartGame").addEventListener("click", function () {
@@ -1798,21 +1892,68 @@
         playTone(740, 0.12, "triangle", 0.07); renderHud();
       });
       document.getElementById("btnShock").addEventListener("click", function () {
-        if (state.introOpen || state.gameOver || state.energy < SHOCK_COST) return;
-        state.energy -= SHOCK_COST;
-        const visible = getVisibleEnemies();
-        const dmg = 26 + getHighestGridTier() * 14 + state.wave * 5;
-        for (let i = 0; i < visible.length; i++) {
-          const e = visible[i];
-          damageEnemy(e, dmg);
-          e.slowTimer = 3.5;
-          spawnText(e.x, Math.max(24, e.y - e.r - 10), "⚡ " + Math.round(dmg), "#38e8ff");
+        if (state.introOpen || state.gameOver || state.seizeAnimating || state.scoreShockAnim || state.energy < SHOCK_COST) return;
+        const entries = [];
+        for (let i = 0; i < GRID_SIZE; i++) {
+          if (state.grid[i]) entries.push({ idx: i, mod: state.grid[i] });
         }
-        spawnEvoRing(canvas.width * 0.5, canvas.height * 0.5, "#38e8ff");
-        state.shake = Math.max(state.shake, 11);
-        playTone(320, 0.22, "sawtooth", 0.07);
-        showToast("⚡ SHOCK! -" + SHOCK_COST + " ⚡ · Danno & Rallento", "violet");
+        if (entries.length < 2) {
+          showToast("⚡ Servono almeno 2 carte in griglia", "red");
+          return;
+        }
+
+        // Ordina dalla più debole alla più forte: rimuove la metà più bassa
+        entries.sort(function (a, b) {
+          if (a.mod.tier !== b.mod.tier) return a.mod.tier - b.mod.tier;
+          const rDiff = (a.mod.rare ? 1 : 0) - (b.mod.rare ? 1 : 0);
+          if (rDiff !== 0) return rDiff;
+          const oDiff = (a.mod.overclock ? 1 : 0) - (b.mod.overclock ? 1 : 0);
+          if (oDiff !== 0) return oDiff;
+          return a.idx - b.idx;
+        });
+
+        const removeCount = Math.floor(entries.length / 2);
+        const removed = entries.slice(0, removeCount);
+        const blastIndices = removed.map(function (item) { return item.idx; });
+
+        const arenaRect = canvas.getBoundingClientRect();
+        for (let i = 0; i < removed.length; i++) {
+          const item = removed[i];
+          const cellRect = getGridCellRect(item.idx);
+          const color = TYPES[item.mod.type].color;
+          state.grid[item.idx] = null;
+          if (cellRect) {
+            const cx = (cellRect.left + cellRect.width * 0.5 - arenaRect.left) * (canvas.width / Math.max(1, arenaRect.width));
+            const cy = Math.max(24, canvas.height - 46);
+            spawnEvoRing(cx, cy, color);
+            for (let k = 0; k < 12; k++) {
+              const ang = (k / 12) * Math.PI * 2;
+              state.particles.push({
+                x: cx + Math.cos(ang) * 10,
+                y: cy + Math.sin(ang) * 10,
+                life: 0.55,
+                color: k % 2 === 0 ? color : "#ff4d6d"
+              });
+            }
+          }
+        }
+
+        state.energy -= SHOCK_COST;
+        state.combo = 0;
+        const oldScore = state.score;
+        const newScore = Math.floor(oldScore / 2);
+
+        state.shake = Math.max(state.shake, 16);
+        state.hitstop = 0.06;
+        playSeizeDownSound();
+        showToast("💥 SHOCK! -" + removeCount + " carte & Score ÷2", "violet");
+
+        renderBoard(null, null, blastIndices);
         renderHud();
+        animateScoreHalveFullscreen(oldScore, newScore);
+
+        state.recallCooldown = 0;
+        recallSeizedModulesIfSpace(true);
       });
       document.getElementById("btnCatalyst").addEventListener("click", function () {
         const cost = getCatalystCost();
@@ -1835,7 +1976,7 @@
 
       function resetGame() {
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null]; state.seizedSlots = [null, null, null];
-        resetSeizeTimer(); state.seizeAnimating = false; state.recallCooldown = 0;
+        resetSeizeTimer(); state.seizeAnimating = false; state.recallCooldown = 0; state.scoreShockAnim = false;
         state.hp = 100; state.maxHp = 100; state.energy = 25; state.score = 0; state.wave = 1; state.waveTimer = 0; state.runElapsed = 0;
         state.prismTimer = 55; state.repairRollTimer = 24; state.spawnTimer = 0; state.spawnInterval = 5.0; state.spawnCount = 0;
         state.kills = 0; state.nextGiftKills = 25; state.nextOverclockReady = false;
