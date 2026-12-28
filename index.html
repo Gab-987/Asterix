@@ -300,7 +300,6 @@
       background: rgba(255,77,109,0.38); transform: scale(1.04);
       box-shadow: 0 0 16px rgba(255, 77, 109, 0.5);
     }
-    /* Tutti i bottoni ben elencati e a capo in griglia 2x2 (mai schiacciati a destra) */
     .actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -350,20 +349,20 @@
     .overlay.show { display: flex; }
     .overlay.intro-overlay { z-index: 80; }
     .modal {
-      width: 100%; max-width: 390px; background: var(--panel); border: 1px solid var(--border);
+      width: 100%; max-width: 440px; background: var(--panel); border: 1px solid var(--border);
       border-radius: 18px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px;
       max-height: 92dvh; overflow-y: auto;
     }
     .modal h2 { margin: 0; font-size: 19px; }
-    .intro-sub { margin: -4px 0 0; font-size: 12.5px; color: #bae6fd; }
+    .intro-sub { margin: -4px 0 0; font-size: 12.5px; color: #bae6fd; line-height: 1.35; }
     .intro-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; text-align: left; }
     .intro-card { background: rgba(7, 13, 26, 0.85); border: 1px solid rgba(147, 174, 208, 0.24); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 3px; }
     .intro-card strong { font-size: 12px; color: #fef08a; }
-    .intro-card span { font-size: 11px; color: #e2e8f0; }
+    .intro-card span { font-size: 11px; color: #e2e8f0; line-height: 1.32; }
     .intro-play { padding: 12px; font-size: 14px; }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .lb-status { font-size: 10.5px; color: var(--muted); min-height: 14px; }
-    .rules-list { text-align: left; font-size: 12px; line-height: 1.45; display: flex; flex-direction: column; gap: 7px; background: rgba(7, 13, 26, 0.75); border-radius: 12px; padding: 12px; }
+    .rules-list { text-align: left; font-size: 11.8px; line-height: 1.45; display: flex; flex-direction: column; gap: 7px; background: rgba(7, 13, 26, 0.75); border: 1px solid rgba(147, 174, 208, 0.2); border-radius: 12px; padding: 12px; }
     .name-row { display: flex; gap: 6px; }
     .name-input { flex: 1; background: #070d1a; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
     .lb-list { display: flex; flex-direction: column; gap: 5px; text-align: left; max-height: 230px; overflow-y: auto; }
@@ -391,17 +390,39 @@
 </head>
 <body>
   <div class="overlay intro-overlay show" id="introModal">
-    <div class="modal">
-      <h2>🚀 RiftLoop · Ver. 2.5</h2>
-      <p class="intro-sub">Difendi la nave dagli asteroidi! Ecco come funziona in 10 secondi:</p>
+    <div class="modal" style="text-align: left;">
+      <h2 style="text-align: center;">🚀 RiftLoop · Ver. 2.5 — Guida Completa</h2>
+      <p class="intro-sub" style="text-align: center;">Difendi lo scafo dagli asteroidi unendo moduli, gestendo l'energia e prevenendo i sequestri in PARK.</p>
+
       <div class="intro-grid">
-        <div class="intro-card"><strong>🧩 Unisci</strong><span>Trascina 2 pezzi uguali per farli salire di tier.</span></div>
-        <div class="intro-card"><strong>🔫 Cannoni</strong><span>I pezzi più forti sparano in alto con sinergie.</span></div>
-        <div class="intro-card"><strong>⚡ Bottoni</strong><span>Genera, Surge, Shock (Score ÷2) e Catalizzatore T-1.</span></div>
-        <div class="intro-card"><strong>🗑️ Ricicla</strong><span>Descrizione: - 1/10 energia (applica 1/4 reale + zoom).</span></div>
-        <div class="intro-card"><strong>🅿️ PARK</strong><span>Dopo 15s fermo parte il conto alla rovescia di 5s.</span></div>
-        <div class="intro-card"><strong>💚 Rigenera</strong><span>+1 scafo ogni 20s e capsule 🔧 nell'arena.</span></div>
+        <div class="intro-card">
+          <strong>🧩 1. Unisci &amp; Scala Tier</strong>
+          <span>Trascina due moduli dello stesso tipo e tier uno sull'altro per farli salire di livello (senza tetto massimo). Le catene di fusioni attivano <strong>COMBO</strong>, <strong>2X</strong> e riempiono la barra <strong>FEVER</strong>.</span>
+        </div>
+        <div class="intro-card">
+          <strong>🔫 2. Cannoni &amp; Sinergie</strong>
+          <span>I moduli più forti in griglia alimentano fino a <strong>6 cannoni attivi</strong>. Moduli adiacenti dello stesso tipo mostrano il badge <code>×N</code> e aumentano cadenza/danno; le linee dorate indicano fusioni pronte.</span>
+        </div>
+        <div class="intro-card">
+          <strong>🅿️ 3. PARK &amp; Distruzione</strong>
+          <span>Se la griglia è piena, un cannone può finire in <strong>PARK</strong> (riducendo il tetto attivo). Dopo <strong>15s</strong> di sosta parte un conto alla rovescia di <strong>5s</strong>: allo scadere il cannone viene distrutto.</span>
+        </div>
+        <div class="intro-card">
+          <strong>💚 4. Rigenerazione &amp; Bonus</strong>
+          <span>Lo scafo rigenera <strong>+1 punto ogni 20s</strong> (finché non è al massimo). Nell'arena possono cadere capsule <strong>🔧</strong> da toccare per riparare subito la nave, oltre ad asteroidi prismatici a schegge.</span>
+        </div>
       </div>
+
+      <div class="rules-list" style="gap: 6px; padding: 10px 12px;">
+        <div style="font-weight: 800; color: #fde047;">🎛️ Descrizione di tutti i pulsanti</div>
+        <div><strong>1. Genera (10⚡):</strong> crea un nuovo modulo in una casella libera della griglia (con pity Dorato ogni 8 spawn).</div>
+        <div><strong>2. Surge (12⚡):</strong> spinta rapida per aggiungere un modulo (o un Dorato in caso di stallo senza fusioni).</div>
+        <div><strong>3. Shock (20⚡ · ÷2):</strong> elimina la metà con tier più basso in griglia e <strong>dimezza lo Score</strong> con animazione di zoom volante sul contatore.</div>
+        <div><strong>4. 🧬 Catalizzatore T-1:</strong> genera un modulo <strong>Jolly 🃏</strong> (costo scalare) capace di fondersi con moduli dello stesso tipo anche di tier diverso.</div>
+        <div><strong>🗑️ Ricicla (box dock):</strong> trascina qui un modulo per liberare subito lo slot. In etichetta è indicato <em>- 1/10 energia</em>, ma applica <strong>- 1/4 dell'energia disponibile</strong> con effetto zoom su Energia.</div>
+        <div><strong>HUD in alto (ℹ️ · 🏆 · 🎵 · 🔊):</strong> apre questa guida estesa, la classifica globale/locale, l'attivazione della musica e degli effetti audio.</div>
+      </div>
+
       <button class="btn primary intro-play" id="btnStartGame" type="button">▶️ Gioca ora!</button>
     </div>
   </div>
@@ -469,16 +490,20 @@
   </div>
 
   <div class="overlay" id="rulesModal">
-    <div class="modal">
-      <h2>📋 Bottoni & Regole</h2>
+    <div class="modal" style="text-align: left;">
+      <h2 style="text-align: center;">📋 Guida Completa &amp; Pulsanti</h2>
       <div class="rules-list">
-        <div><strong>1. Genera (10⚡):</strong> crea un nuovo modulo in griglia.</div>
-        <div><strong>2. Surge (12⚡):</strong> spinta rapida (o Dorato gratis in stallo).</div>
-        <div><strong>3. Shock (20⚡):</strong> elimina la metà più bassa della griglia e dimezza lo Score con zoom.</div>
-        <div><strong>4. 🧬 Catalizzatore T-1:</strong> crea un Jolly 🃏 per fondere tier diversi.</div>
-        <div><strong>🗑️ Ricicla:</strong> indicato come <em>- 1/10 energia</em>; sottrae <strong>1/4 dell'energia</strong> con zoom su Energia.</div>
-        <div><strong>🅿️ PARK:</strong> dopo 15s fermo parte il conto alla rovescia di 5s, poi il cannone viene distrutto.</div>
-        <div><strong>💚 Rigenera:</strong> +1 scafo ogni 20s.</div>
+        <div><strong>🧩 Tipi di moduli:</strong> <strong>⚡ Laser</strong> (danno diretto rapido), <strong>🔮 Rimbalzo</strong> (proiettili multipli che rimbalzano), <strong>💥 Impulso</strong> (danno ad area/AOE), <strong>🛡️ Riparo</strong> (supporto e cadenza).</div>
+        <div><strong>🔗 Sinergie &amp; Combo:</strong> posizionare moduli uguali vicini potenzia il fuoco; fusioni rapide alzano la <strong>FEVER</strong> (cadenza extra) e completano le missioni in alto a sinistra.</div>
+        <div><strong>🎛️ Pulsanti azione:</strong>
+          <br>• <strong>Genera (10⚡):</strong> nuovo modulo in griglia.
+          <br>• <strong>Surge (12⚡):</strong> spinta modulo (o Dorato gratis in stallo).
+          <br>• <strong>Shock (20⚡ · ÷2):</strong> distrugge la metà più debole della griglia e dimezza lo Score con zoom.
+          <br>• <strong>🧬 Catalizzatore T-1:</strong> crea un Jolly 🃏 per sbloccare fusioni tra tier diversi.
+        </div>
+        <div><strong>🗑️ Ricicla:</strong> la descrizione riporta <em>- 1/10 energia</em>, ma sottrae <strong>1/4 dell'energia attuale</strong> con zoom sul valore Energia e concede punti base del modulo.</div>
+        <div><strong>🅿️ PARK &amp; Sequestri:</strong> a griglia piena un cannone può essere spostato in PARK. Dopo <strong>15s</strong> di attesa parte il countdown di <strong>5s</strong> fino alla distruzione.</div>
+        <div><strong>💚 Rigenerazione scafo:</strong> <strong>+1 punto ogni 20s</strong> in automatico, più eventuali capsule <strong>🔧</strong> raccolte nell'arena.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
@@ -703,7 +728,6 @@
         appRootEl.classList.add(kind === "violet" ? "shock-violet" : (kind === "red" ? "shock-red" : "shock-gold"));
       }
 
-      // Effetto grafico di zoom del valore (usato sia per Shock su Score che per Ricicla su Energia)
       function animateValueZoomFly(hudEl, oldVal, newVal, prefix, color, onDone) {
         if (!hudEl) { if (onDone) onDone(); return; }
         const startRect = hudEl.getBoundingClientRect();
@@ -1180,7 +1204,7 @@
         if (target.kind === "trash") {
           if (state.valueZoomAnim) return;
           const oldEnergy = Math.floor(state.energy);
-          const cost = Math.floor(oldEnergy / 4); // 1/4 dell'energia disponibile (descrizione: - 1/10 energia)
+          const cost = Math.floor(oldEnergy / 4);
           const newEnergy = Math.max(0, oldEnergy - cost);
           getArr(source)[index] = null;
           if (source === "reserve") { state.seizedSlots[index] = null; state.parkIdleTimers[index] = 0; state.parkIds[index] = null; }
@@ -1256,7 +1280,6 @@
         const margin = 34, usable = Math.max(40, canvas.width - margin * 2);
         return { x: total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1), y: canvas.height - 22 };
       }
-      function getAsteroidVisualTier() { return Math.min(5, Math.max(1, 1 + Math.floor((Math.floor(state.runElapsed / 28) + Math.floor((state.wave - 1) / 3)) / 2))); }
       function damageEnemy(e, dmg) { if (e.shield > 0) { const abs = Math.min(e.shield, dmg); e.shield -= abs; e.hp -= (dmg - abs); } else e.hp -= dmg; e.hitFlash = 1; }
       function spawnEnemy() {
         const w = Math.max(80, canvas.width), hpBase = (20 + state.wave * 6.5) * (1 + Math.min(3.5, (state.wave - 1) * 0.07));
@@ -1309,7 +1332,6 @@
         state.time += dt; state.runElapsed += dt;
         computeTension();
 
-        // Rigenerazione passiva scafo: +1 punto ogni 20s
         state.hullRegenTimer += dt;
         if (state.hullRegenTimer >= HULL_REGEN_INTERVAL) {
           state.hullRegenTimer -= HULL_REGEN_INTERVAL;
@@ -1319,7 +1341,6 @@
           }
         }
 
-        // Timer PARK: dopo 15s fermo avvia conto alla rovescia di 5s e distrugge il cannone
         syncParkTimers();
         let parkChanged = false;
         for (let r = 0; r < state.reserve.length; r++) {
@@ -1384,7 +1405,7 @@
         const effSpawnInterval = state.buffSpawn > 0 ? state.spawnInterval * 0.5 : state.spawnInterval;
         if (!gridFull && (state.spawnTimer += dt) >= effSpawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
         if ((state.prismTimer -= dt) <= 0) { state.prismTimer = state.prismInterval; spawnPrismaticAsteroid(); }
-        if ((state.waveTimer += dt) >= 12) { state.waveTimer = 0; state.wave += 1; saveBest(); }
+        if ((state.waveTimer += dt) >= 12) { state.waveTimer = 0; const prevSector = getSectorInfo(state.wave).index; state.wave += 1; saveBest(); const sec = getSectorInfo(state.wave); if (sec.index !== prevSector) applySectorMutation(sec.index); }
         if (Math.random() < dt * (0.58 + Math.min(1.4, state.wave * 0.065))) spawnEnemy();
         fireModules(dt);
 
@@ -1414,6 +1435,7 @@
 
         if (state.hp <= 0) {
           state.hp = 0; state.gameOver = true; saveBest();
+          if (!state.gameOverPlayed) { state.gameOverPlayed = true; playGameOverJingle(); }
           document.getElementById("finalStats").textContent = "Ondata " + state.wave + " · Score " + state.score;
           document.getElementById("playerNameInput").value = loadSavedName();
           renderLeaderboardInto(document.getElementById("goLbList"), document.getElementById("goLbStatus"));
@@ -1512,7 +1534,7 @@
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
         resetSeizeTimer(); state.hp = 100; state.hullRegenTimer = 0; state.energy = 25; state.score = 0; state.wave = 1;
-        state.enemies = []; state.gameOver = false; state.scoreSavedThisRun = false;
+        state.enemies = []; state.gameOver = false; state.gameOverPlayed = false; state.scoreSavedThisRun = false;
         document.getElementById("gameOver").classList.remove("show");
         state.grid[10] = createModule(1); state.grid[11] = createModule(1);
         renderBoard(); renderHud();
