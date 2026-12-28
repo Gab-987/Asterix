@@ -97,13 +97,19 @@
     }
     .ready-badge.show { display: block; }
     .ver-badge {
-      position: absolute; bottom: 7px; right: 8px;
+      position: absolute; bottom: 3px; right: 7px;
       background: rgba(6, 11, 24, 0.72);
       border: 1px solid rgba(147, 174, 208, 0.28);
       color: rgba(226, 238, 255, 0.78);
       font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
       padding: 2px 7px; border-radius: 999px;
       pointer-events: none; z-index: 6;
+      opacity: 1;
+      transition: opacity 1.4s ease, visibility 1.4s ease;
+    }
+    .ver-badge.faded {
+      opacity: 0;
+      visibility: hidden;
     }
     .fever-meter {
       position: absolute; top: 34px; right: 8px; width: 108px;
@@ -1337,7 +1343,7 @@
       function getVisibleEnemies() { return state.enemies.filter(isEnemyReadyToBeHit); }
       function getCannonPos(slotIndex, total) {
         const margin = 38, usable = Math.max(40, canvas.width - margin * 2);
-        return { x: total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1), y: canvas.height - 34 };
+        return { x: total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1), y: canvas.height - 20 };
       }
       function damageEnemy(e, dmg) { if (e.shield > 0) { const abs = Math.min(e.shield, dmg); e.shield -= abs; e.hp -= (dmg - abs); } else e.hp -= dmg; e.hitFlash = 1; }
       function spawnEnemy() {
@@ -1610,7 +1616,9 @@
         document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
         document.getElementById("hudScore").textContent = String(state.score);
         document.getElementById("hudBest").textContent = String(state.best.score);
-        document.getElementById("verBadge").textContent = "Ver. " + APP_VERSION;
+        const verBadgeEl = document.getElementById("verBadge");
+        verBadgeEl.textContent = "Ver. " + APP_VERSION;
+        verBadgeEl.classList.toggle("faded", !state.introOpen && state.runElapsed >= 30);
         const q = QUEST_POOL[state.questIdx % QUEST_POOL.length];
         document.getElementById("questChip").textContent = "🎯 " + q.label + " (" + Math.min(q.target, state.questProgress) + "/" + q.target + ")";
         document.getElementById("feverFill").style.width = Math.min(100, Math.max(0, state.fever)) + "%";
@@ -1640,7 +1648,7 @@
         }
       }
 
-      document.getElementById("btnStartGame").addEventListener("click", function () { state.introOpen = false; document.getElementById("introModal").classList.remove("show"); ensureAudio(); unlockAndStartMusic(); renderBoard(); renderHud(); });
+      document.getElementById("btnStartGame").addEventListener("click", function () { state.introOpen = false; state.runElapsed = 0; document.getElementById("introModal").classList.remove("show"); ensureAudio(); unlockAndStartMusic(); renderBoard(); renderHud(); });
       document.getElementById("btnRules").addEventListener("click", function () { cancelShockHold(false); document.getElementById("rulesModal").classList.add("show"); });
       document.getElementById("btnResetCoach").addEventListener("click", function () { coachState.muted = false; coachState.seen = {}; saveCoachState(); hideCoach(); document.getElementById("rulesModal").classList.remove("show"); });
       document.getElementById("btnCloseRules").addEventListener("click", function () { document.getElementById("rulesModal").classList.remove("show"); });
@@ -1718,6 +1726,7 @@
       function resetGame() {
         cancelShockHold(false);
         state.surgeCooldown = 0;
+        state.runElapsed = 0;
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
         resetSeizeTimer(); state.hp = 100; state.hullRegenTimer = 0; state.energy = 25; state.score = 0; state.wave = 1;
