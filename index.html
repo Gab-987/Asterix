@@ -322,21 +322,35 @@
       box-shadow: 0 0 18px rgba(236, 72, 153, 0.65);
     }
     .btn.catalyst {
+      position: relative;
       background: rgba(24, 20, 42, 0.94);
-      color: #ffffff;
+      color: rgba(255, 255, 255, 0.78);
       border: 1px solid rgba(245, 158, 11, 0.55);
       overflow: hidden;
+      --cat-p: 0%;
     }
-    .btn.catalyst > * { position: relative; z-index: 2; }
-    .catalyst-fill {
+    .btn.catalyst::before {
+      content: "";
       position: absolute;
-      inset: 0 auto 0 0;
-      width: 0%;
-      background: linear-gradient(90deg, #ec4899, #f59e0b, #fde047);
-      box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
-      z-index: 1;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(236, 72, 153, 0.85) 0%,
+        rgba(245, 158, 11, 0.85) 60%,
+        rgba(253, 224, 71, 0.58) 100%
+      );
+      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 var(--cat-p), transparent var(--cat-p));
+      mask-image: linear-gradient(90deg, #000 0%, #000 var(--cat-p), transparent var(--cat-p));
       pointer-events: none;
-      transition: none;
+      z-index: 0;
+    }
+    .btn.catalyst > * {
+      position: relative;
+      z-index: 1;
+    }
+    .btn.catalyst:disabled {
+      opacity: 1;
+      color: rgba(255, 255, 255, 0.72);
     }
     .btn.catalyst.ready {
       color: #070b14;
@@ -453,7 +467,7 @@
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (30s · -1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni premuto finché si riempie; toglie metà dei pezzi più piccoli e dimezza i punti.</div>
-        <div><strong>4. 🧬 T-1 (30s):</strong> si carica in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
+        <div><strong>4. 🧬 T-1 (30s):</strong> si carica da sinistra a destra in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> butti un pezzo e perdi il 10% di energia.</div>
         <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, classifica, musica e suoni.</div>
       </div>
@@ -524,8 +538,7 @@
         <span id="btnShockLabel">3. Shock · Tieni 2s (-1/2 score)</span>
       </button>
       <button class="btn catalyst" id="btnCatalyst" type="button">
-        <span class="catalyst-fill" id="catalystFill"></span>
-        <span id="btnCatalystLabel">4. 🧬 T-1 (30s)</span>
+        <span id="btnCatalystLabel">4. 🧬 T-1 (26 ⚡)</span>
       </button>
     </div>
   </div>
@@ -789,7 +802,6 @@
       const shockFillEl = document.getElementById("shockFill");
       const btnShockLabelEl = document.getElementById("btnShockLabel");
       const btnCatalystEl = document.getElementById("btnCatalyst");
-      const catalystFillEl = document.getElementById("catalystFill");
       const btnCatalystLabelEl = document.getElementById("btnCatalystLabel");
       const canvas = document.getElementById("arena");
       const ctx = canvas ? canvas.getContext("2d") : null;
@@ -1665,12 +1677,12 @@
         document.getElementById("spawnTimer").textContent = gridFull ? "PIENO" : Math.max(0, effSpawnInterval - state.spawnTimer).toFixed(1) + "s";
         document.getElementById("spawnBar").style.width = gridFull ? "100%" : ((state.spawnTimer / effSpawnInterval) * 100) + "%";
         const catCost = getCatalystCost(), catTierLabel = "T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1);
-        const catPct = Math.min(100, Math.max(0, (state.catalystCharge / CATALYST_COOLDOWN) * 100));
-        if (catalystFillEl) catalystFillEl.style.width = (state.catalystReady ? 100 : catPct).toFixed(1) + "%";
-        btnCatalystEl.classList.toggle("ready", state.catalystReady);
-        btnCatalystLabelEl.textContent = state.catalystReady
-          ? "4. 🧬 " + catTierLabel + " (" + catCost + "⚡)"
-          : "4. 🧬 " + catTierLabel + " (" + Math.ceil(Math.max(0, CATALYST_COOLDOWN - state.catalystCharge)) + "s)";
+        const catPct = state.catalystReady
+          ? 100
+          : Math.min(100, Math.max(0, (state.catalystCharge / CATALYST_COOLDOWN) * 100));
+        btnCatalystEl.style.setProperty("--cat-p", catPct.toFixed(2) + "%");
+        btnCatalystEl.classList.toggle("ready", state.catalystReady && state.energy >= catCost && !gridFull);
+        btnCatalystLabelEl.textContent = "4. 🧬 " + catTierLabel + " (" + catCost + " ⚡)";
         btnCatalystEl.disabled = state.introOpen || state.gameOver || gridFull || !state.catalystReady || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 1 || state.gameOver || gridFull;
         const surgeBtn = document.getElementById("btnSurge");
@@ -1763,7 +1775,7 @@
           state.energy -= cost;
           state.catalystCharge = 0;
           state.catalystReady = false;
-          if (catalystFillEl) catalystFillEl.style.width = "0%";
+          btnCatalystEl.style.setProperty("--cat-p", "0%");
           addModuleSafe(createModule(Math.max(1, getHighestGridTier() - 1), false, true));
           renderHud();
         }
@@ -1777,7 +1789,7 @@
         state.surgeCooldown = 0;
         state.catalystCharge = 0;
         state.catalystReady = false;
-        if (catalystFillEl) catalystFillEl.style.width = "0%";
+        btnCatalystEl.style.setProperty("--cat-p", "0%");
         state.runElapsed = 0;
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
