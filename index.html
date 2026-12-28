@@ -226,25 +226,21 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       transition: transform 0.12s ease;
     }
-    .module[data-tier="3"], .module[data-tier="4"] {
-      border-color: rgba(56, 232, 255, 0.72);
-      box-shadow: 0 0 10px rgba(56, 232, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.38);
-    }
-    .module[data-tier="5"], .module[data-tier="6"] {
+    .module[data-tier-band="high"] {
       border: 1.6px solid #f472b6;
       box-shadow: 0 0 14px rgba(232, 121, 249, 0.45), 0 4px 14px rgba(0, 0, 0, 0.42);
     }
-    .module[data-tier="7"], .module[data-tier="8"] {
+    .module[data-tier-band="apex"] {
       border: 2px solid #fde047;
       box-shadow: 0 0 18px rgba(253, 224, 71, 0.62), 0 0 26px rgba(184, 92, 255, 0.45);
     }
-    .module[data-tier="9"], .module[data-tier="10"] {
+    .module[data-tier-band="mythic"] {
       border: 2px solid #38e8ff;
-      box-shadow: 0 0 22px rgba(56, 232, 255, 0.75), 0 0 32px rgba(244, 114, 182, 0.55);
+      box-shadow: 0 0 22px rgba(56, 232, 255, 0.78), 0 0 32px rgba(244, 114, 182, 0.58);
     }
-    .module[data-tier="11"], .module[data-tier="12"] {
+    .module[data-tier-band="omega"] {
       border: 2.2px solid #ffffff;
-      box-shadow: 0 0 24px rgba(253, 224, 71, 0.85), 0 0 38px rgba(56, 232, 255, 0.75);
+      box-shadow: 0 0 26px rgba(253, 224, 71, 0.92), 0 0 40px rgba(56, 232, 255, 0.85);
     }
     .module.rare {
       border: 1.8px solid #fde047;
@@ -331,16 +327,20 @@
       background: rgba(255,77,109,0.38); transform: scale(1.04);
       box-shadow: 0 0 16px rgba(255, 77, 109, 0.5);
     }
-    .actions { display: grid; grid-template-columns: 1fr 1fr 1.05fr; gap: 4px; flex-shrink: 0; }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex-shrink: 0; }
     .btn {
       background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
-      border-radius: 10px; padding: 7px 6px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+      border-radius: 10px; padding: 7px 5px; font-size: 10px; font-weight: 800; cursor: pointer;
       transition: transform 0.1s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .btn:active:not(:disabled) { transform: scale(0.96); }
     .btn.primary {
       background: linear-gradient(135deg, #06b6d4, #8b5cf6); border: none;
       box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
+    }
+    .btn.shock {
+      background: linear-gradient(135deg, #7c3aed, #38e8ff); color: #050811; border: none;
+      box-shadow: 0 4px 16px rgba(56, 232, 255, 0.32);
     }
     .btn.catalyst {
       background: linear-gradient(135deg, #ec4899, #f59e0b); color: #070b14; border: none;
@@ -467,12 +467,12 @@
 <body>
   <div class="overlay intro-overlay show" id="introModal">
     <div class="modal">
-      <h2>🚀 RiftLoop · Ver. 2.2</h2>
+      <h2>🚀 RiftLoop · Ver. 2.3</h2>
       <p class="intro-sub">Difendi la nave dagli asteroidi! Ecco come funziona in 10 secondi:</p>
       <div class="intro-grid">
         <div class="intro-card">
           <strong>🧩 Unisci</strong>
-          <span>Trascina 2 pezzi uguali uno sull'altro per farli diventare più forti (fino a T12).</span>
+          <span>Trascina 2 pezzi uguali uno sull'altro per farli diventare più forti (infinito!).</span>
         </div>
         <div class="intro-card">
           <strong>🔫 Cannoni</strong>
@@ -480,11 +480,11 @@
         </div>
         <div class="intro-card">
           <strong>⚡ Bottoni</strong>
-          <span><b>Genera</b> crea un pezzo, <b>Surge</b> spara energia, <b>🧬</b> crea un Jolly 🃏.</span>
+          <span><b>Genera</b> crea un pezzo, <b>Surge</b> spara energia, <b>Shock</b> scossa, <b>🧬</b> Jolly 🃏.</span>
         </div>
         <div class="intro-card">
           <strong>🗑️ Ricicla</strong>
-          <span>Trascina qui un pezzo che non ti serve per riprendere energia.</span>
+          <span>Costa un po' di energia, ma libera subito una casella che non ti serve.</span>
         </div>
         <div class="intro-card">
           <strong>🅿️ PARK</strong>
@@ -520,7 +520,7 @@
       <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
-      <div class="ver-badge" id="verBadge">Ver. 2.2</div>
+      <div class="ver-badge" id="verBadge">Ver. 2.3</div>
       <div class="fever-meter">
         <span>FEVER</span>
         <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
@@ -555,21 +555,22 @@
       <div class="trash" id="trash">🗑️<span>Ricicla</span></div>
     </div>
     <div class="actions">
-      <button class="btn primary" id="btnSpawn" type="button">Genera (10 ⚡)</button>
-      <button class="btn" id="btnSurge" type="button">⚡ Surge (12 ⚡)</button>
+      <button class="btn primary" id="btnSpawn" type="button">Genera (10⚡)</button>
+      <button class="btn" id="btnSurge" type="button">Surge (12⚡)</button>
+      <button class="btn shock" id="btnShock" type="button">Shock (20⚡)</button>
       <button class="btn catalyst" id="btnCatalyst" type="button">🧬 T-1</button>
     </div>
   </div>
 
   <div class="overlay" id="rulesModal">
     <div class="modal">
-      <h2>🎁 Evoluzioni & Scalata (T12)</h2>
+      <h2>🎁 Evoluzioni & Scalata Infinita</h2>
       <div class="rules-list">
-        <div><strong>🚀 Evoluzioni cannoni:</strong> T3+ alette e canne multiple, T5+ corona orbitante, T7+ nucleo Apex, T9–T12 anello d'energia supremo.</div>
-        <div><strong>📈 Tier dinamico:</strong> le carte salgono con l'ondata (T2 da 8, T3 da 18, T4 da 30, T5 da 45) e con i tier alti in griglia.</div>
-        <div><strong>🧬 Catalizzatore T-1:</strong> genera una carta di supporto vicina al tuo tier massimo.</div>
+        <div><strong>🚀 Evoluzioni cannoni:</strong> T3+ alette e canne multiple, T5+ corona orbitante, T7+ nucleo Apex, T9+ anello d'energia infinito.</div>
+        <div><strong>📈 Tier infinito:</strong> nessun limite T12; le carte salgono con l'ondata e con i merge (anche critici e Jolly).</div>
+        <div><strong>⚡ Shock:</strong> scarica d'urto che danneggia e rallenta gli asteroidi in vista.</div>
+        <div><strong>🗑️ Ricicla a pagamento:</strong> costa un po' di energia per liberare subito una casella.</div>
         <div><strong>🃏 Jolly Risonante:</strong> si fonde con qualsiasi carta dello stesso tipo (anche di tier diverso).</div>
-        <div><strong>🎯 Bocche di fuoco:</strong> 5/6, 4/6, 3/6 con numero prima di `/` in rosso se sequestrati in PARK.</div>
       </div>
       <div class="modal-actions">
         <button class="btn" id="btnResetCoach" type="button">Riattiva guide</button>
@@ -604,7 +605,7 @@
 
   <script>
     (function () {
-      const APP_VERSION = "2.2";
+      const APP_VERSION = "2.3";
       const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -619,7 +620,7 @@
       const MAX_ACTIVE_CANNONS = 6;
       const MIN_ACTIVE_CANNONS = 1;
       const SEIZE_INTERVAL = 5.0;
-      const MAX_TIER = 12;
+      const SHOCK_COST = 20;
 
       const TYPES = {
         laser:  { icon: "⚡", color: "#38e8ff" },
@@ -646,7 +647,7 @@
         merge: "Trascina due moduli uguali uno sull'altro per fonderli e salire di tier.",
         synergy: "Le linee dorate collegano coppie fondibili; i badge ×N indicano la sinergia di tipo.",
         reserve: "Ogni cannone in PARK riduce di 1 il tetto attivo (5/6, 4/6, 3/6) senza buchi centrali.",
-        recycle: "Puoi trascinare un modulo su Ricicla per recuperare energia subito.",
+        recycle: "Riciclare costa un po' di energia, ma libera subito una casella.",
         cannonCap: "Il numero prima di / diventa rosso quando un cannone è in PARK.",
         repair: "Tocca la capsula 🔧 nell'arena prima che scenda per riparare lo scafo.",
         prismatic: "Asteroide prismatico: se lo abbatti rilascia schegge che colpiscono gli altri.",
@@ -669,6 +670,17 @@
           alpha: 0.25 + Math.random() * 0.55
         };
       });
+
+      function getTierBand(tier) {
+        if (tier >= 20) return "omega";
+        if (tier >= 13) return "mythic";
+        if (tier >= 9) return "apex";
+        if (tier >= 5) return "high";
+        return "base";
+      }
+      function getRecycleCost(mod) {
+        return Math.max(2, (mod.tier || 1) * 2);
+      }
 
       function getSectorInfo(wave) {
         const idx = Math.floor((Math.max(1, wave) - 1) / 5);
@@ -699,7 +711,7 @@
 
       function getCatalystCost() {
         const t = Math.max(3, getHighestGridTier());
-        return 26 + t * 10;
+        return 26 + Math.min(180, t * 10);
       }
 
       function loadBest() {
@@ -863,21 +875,14 @@
           if (!state.audioCtx) {
             const ac = new AC();
             const comp = ac.createDynamicsCompressor();
-            comp.threshold.value = -14;
-            comp.knee.value = 18;
-            comp.ratio.value = 4;
-            comp.attack.value = 0.008;
-            comp.release.value = 0.18;
+            comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
+            comp.attack.value = 0.008; comp.release.value = 0.18;
             const gain = ac.createGain();
             gain.gain.value = 1.65;
-            gain.connect(comp);
-            comp.connect(ac.destination);
-            state.audioCtx = ac;
-            state.musicBus = gain;
+            gain.connect(comp); comp.connect(ac.destination);
+            state.audioCtx = ac; state.musicBus = gain;
           }
-          if (state.audioCtx.state === "suspended") {
-            state.audioCtx.resume().catch(function () {});
-          }
+          if (state.audioCtx.state === "suspended") state.audioCtx.resume().catch(function () {});
           return state.audioCtx;
         } catch (_) { return null; }
       }
@@ -963,10 +968,7 @@
       function unlockAndStartMusic() {
         if (!state.music || state.introOpen) return;
         const ac = ensureAudio();
-        if (ac && ac.state === "running") {
-          state.musicTimer = 999;
-          playMusicStep();
-        }
+        if (ac && ac.state === "running") { state.musicTimer = 999; playMusicStep(); }
       }
       window.addEventListener("pointerdown", unlockAndStartMusic, { capture: true, passive: true });
       window.addEventListener("touchstart", unlockAndStartMusic, { capture: true, passive: true });
@@ -1129,7 +1131,7 @@
         return {
           id: String(Date.now()) + "_" + Math.random().toString(36).slice(2, 7),
           type: TYPE_KEYS[Math.floor(Math.random() * TYPE_KEYS.length)],
-          tier: Math.min(MAX_TIER, Math.round(baseTier)),
+          tier: Math.max(1, Math.round(baseTier)),
           rare: isRare,
           wildcard: Boolean(isWildcard),
           overclock: isOverclock,
@@ -1164,6 +1166,7 @@
         el.className = "module" + (mod.overclock ? " overclock" : "") + (mod.rare ? " rare" : "") + (mod.wildcard ? " wildcard" : "");
         el.dataset.type = mod.type;
         el.dataset.tier = String(mod.tier);
+        el.dataset.tierBand = getTierBand(mod.tier);
         const syn = source === "grid" ? getSynergyCount(index) : 0;
         const synBadge = syn > 0 ? '<div class="mod-syn">×' + (syn + 1) + '</div>' : "";
         const icon = mod.wildcard ? "🃏" : TYPES[mod.type].icon;
@@ -1245,7 +1248,7 @@
         e.preventDefault(); clearDrag();
         const ghost = document.createElement("div");
         ghost.className = "module drag-ghost" + (mod.rare ? " rare" : "") + (mod.wildcard ? " wildcard" : "");
-        ghost.dataset.type = mod.type; ghost.dataset.tier = String(mod.tier);
+        ghost.dataset.type = mod.type; ghost.dataset.tier = String(mod.tier); ghost.dataset.tierBand = getTierBand(mod.tier);
         ghost.innerHTML = '<div class="mod-icon">' + (mod.wildcard ? "🃏" : TYPES[mod.type].icon) + '</div><div class="mod-tier">T' + mod.tier + '</div>';
         ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px"; document.body.appendChild(ghost);
         state.drag = { mod: mod, source: source, index: index, ghost: ghost };
@@ -1286,9 +1289,17 @@
         clearDrag(); if (!target) return;
         const getArr = function (s) { return s === "grid" ? state.grid : state.reserve; };
         if (target.kind === "trash") {
+          const cost = getRecycleCost(mod);
+          if (state.energy < cost) {
+            showToast("⚡ Energia insufficiente per riciclare (" + cost + " ⚡)", "red");
+            renderBoard(); renderHud(); return;
+          }
           getArr(source)[index] = null; if (source === "reserve") state.seizedSlots[index] = null;
-          state.energy += Math.round(Math.max(4, mod.tier * 5) * state.ascEnergyMult);
-          playTone(220, 0.1, "triangle", 0.06); renderBoard(); renderHud();
+          state.energy -= cost;
+          state.score += mod.tier * 10;
+          playTone(220, 0.1, "triangle", 0.06);
+          showToast("🗑️ Riciclato -" + cost + " ⚡");
+          renderBoard(); renderHud();
           if (source === "grid") { state.recallCooldown = 0; recallSeizedModulesIfSpace(true); }
           return;
         }
@@ -1301,8 +1312,7 @@
         } else if (dstMod.type === mod.type && (dstMod.tier === mod.tier || dstMod.wildcard || mod.wildcard)) {
           const usedWild = Boolean(dstMod.wildcard || mod.wildcard);
           const crit = Math.random() < (0.14 + state.ascCritBonus);
-          const rawNext = (usedWild ? Math.max(dstMod.tier, mod.tier) : dstMod.tier) + (crit ? 2 : 1);
-          const nextTier = Math.min(MAX_TIER, rawNext);
+          const nextTier = Math.max(1, (usedWild ? Math.max(dstMod.tier, mod.tier) : dstMod.tier) + (crit ? 2 : 1));
           state.combo += 1; state.comboTimer = 4.6; state.fever = Math.min(100, state.fever + (usedWild ? 34 : (crit ? 28 : 16)));
           state.energy += Math.round(Math.min(22, state.combo * 2 + (crit ? 5 : 0) + (usedWild ? 6 : 0)) * state.ascEnergyMult);
           dstArr[target.index] = {
@@ -1395,12 +1405,14 @@
           regen: (state.wave >= 6 && Math.random() < Math.min(0.32, 0.08 + state.wave * 0.01)) ? hpBase * 0.035 : 0,
           core: state.wave >= 4 && Math.random() < 0.14,
           visualTier: visualTier, prismatic: false, hitFlash: 0,
-          speed: (20 + Math.min(32, state.wave * 1.3)) * (isFast ? 1.28 : 1), sides: sides, rot: Math.random() * Math.PI * 2
+          baseSpeed: (20 + Math.min(32, state.wave * 1.3)) * (isFast ? 1.28 : 1),
+          speed: (20 + Math.min(32, state.wave * 1.3)) * (isFast ? 1.28 : 1),
+          slowTimer: 0, sides: sides, rot: Math.random() * Math.PI * 2
         });
       }
       function spawnPrismaticAsteroid() {
         const w = Math.max(80, canvas.width), hpBase = (42 + state.wave * 10) * 1.1;
-        state.enemies.push({ x: 38 + Math.random() * Math.max(20, w - 76), y: -45, r: 29, baseR: 29, hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: true, visualTier: 5, prismatic: true, hitFlash: 0, speed: 17, sides: 8, rot: Math.random() * Math.PI * 2 });
+        state.enemies.push({ x: 38 + Math.random() * Math.max(20, w - 76), y: -45, r: 29, baseR: 29, hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: true, visualTier: 5, prismatic: true, hitFlash: 0, baseSpeed: 17, speed: 17, slowTimer: 0, sides: 8, rot: Math.random() * Math.PI * 2 });
         showToast("🌈 Asteroide Prismatico in arrivo!", "violet"); triggerCoach("prismatic"); playTone(660, 0.18, "triangle", 0.06);
       }
       function explodePrismatic(e) {
@@ -1445,7 +1457,7 @@
             mod.cooldown = 1.9; mod.recoil = 1.15;
             const dmg = mod.tier * 13 * rareMult * state.ascAoeMult;
             state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: "#ffb020", life: 0.12 });
-            visibleEnemies.forEach(function (e) { if (Math.hypot(e.x - target.x, e.y - target.y) < (105 + mod.tier * 6) * state.ascAoeMult) damageEnemy(e, dmg); });
+            visibleEnemies.forEach(function (e) { if (Math.hypot(e.x - target.x, e.y - target.y) < (105 + Math.min(90, mod.tier * 6)) * state.ascAoeMult) damageEnemy(e, dmg); });
             spawnText(target.x, Math.max(28, target.y - target.r - 16), "AOE " + Math.round(dmg), "#ffb020");
           }
         }
@@ -1546,7 +1558,10 @@
         state.shards = state.shards.filter(function (sh) { return sh.life > 0 && sh.y < canvas.height + 16; });
 
         for (let i = 0; i < state.enemies.length; i++) {
-          const e = state.enemies[i]; e.y += e.speed * dt; e.rot += dt * (e.prismatic ? 2.2 : 1.1); e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 7);
+          const e = state.enemies[i];
+          if (e.slowTimer > 0) { e.slowTimer = Math.max(0, e.slowTimer - dt); e.speed = (e.baseSpeed || 20) * 0.45; }
+          else e.speed = e.baseSpeed || e.speed;
+          e.y += e.speed * dt; e.rot += dt * (e.prismatic ? 2.2 : 1.1); e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 7);
           if (e.regen > 0 && e.hp > 0 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.regen * dt);
           if (e.y >= canvas.height - 16) {
             if (state.buffShield <= 0) { state.hp -= e.prismatic ? 12 : Math.max(3.5, e.sides * 1.2); state.shake = 8; }
@@ -1576,8 +1591,7 @@
         });
 
         for (let i = state.evoRings.length - 1; i >= 0; i--) {
-          const ring = state.evoRings[i];
-          ring.life -= dt;
+          const ring = state.evoRings[i]; ring.life -= dt;
           const p = 1 - Math.max(0, ring.life / ring.maxLife);
           ring.r = 10 + (ring.maxR - 10) * p;
           if (ring.life <= 0) state.evoRings.splice(i, 1);
@@ -1602,93 +1616,51 @@
         const tier = mod.tier || 1;
         const color = isWarn ? "#ff4d6d" : TYPES[mod.type].color;
         const recoil = (mod.recoil || 0) * 6;
-        const r = 10 + Math.min(8, tier * 0.72);
+        const r = 10 + Math.min(9, tier * 0.65);
 
-        ctx.save();
-        ctx.translate(pos.x, pos.y);
-
-        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.7);
-        glow.addColorStop(0, color + "70");
-        glow.addColorStop(1, "transparent");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 2.7, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save(); ctx.translate(pos.x, pos.y);
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 2.6);
+        glow.addColorStop(0, color + "70"); glow.addColorStop(1, "transparent");
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, r * 2.6, 0, Math.PI * 2); ctx.fill();
 
         if (tier >= 9) {
-          ctx.strokeStyle = tier >= 11 ? "#fde047" : "#38e8ff";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.arc(0, 0, r + 11.5, state.time * 1.4, state.time * 1.4 + Math.PI * 2);
-          ctx.stroke();
+          ctx.strokeStyle = tier >= 13 ? "#ffffff" : (tier >= 11 ? "#fde047" : "#38e8ff");
+          ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, r + 11.5, state.time * 1.4, state.time * 1.4 + Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
         }
-
         if (tier >= 5) {
-          const orbs = tier >= 11 ? 4 : (tier >= 7 ? 3 : 2);
+          const orbs = tier >= 13 ? 5 : (tier >= 11 ? 4 : (tier >= 7 ? 3 : 2));
           for (let i = 0; i < orbs; i++) {
             const a = state.time * 2.8 + (i * Math.PI * 2) / orbs;
-            const ox = Math.cos(a) * (r + 7.5);
-            const oy = Math.sin(a) * (r + 7.5) * 0.55;
             ctx.fillStyle = tier >= 9 ? "#fde047" : (mod.rare ? "#fde047" : "#ffffff");
-            ctx.beginPath();
-            ctx.arc(ox, oy, tier >= 9 ? 3.4 : 2.6, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(Math.cos(a) * (r + 7.5), Math.sin(a) * (r + 7.5) * 0.55, tier >= 9 ? 3.4 : 2.6, 0, Math.PI * 2); ctx.fill();
           }
         }
-
-        ctx.save();
-        ctx.rotate((mod.aimAngle || -Math.PI / 2) + Math.PI / 2);
-        ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 10 + tier * 2;
-        const len = 16 + Math.min(18, tier * 1.7) - recoil;
-
+        ctx.save(); ctx.rotate((mod.aimAngle || -Math.PI / 2) + Math.PI / 2);
+        ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 10 + Math.min(20, tier * 1.6);
+        const len = 16 + Math.min(20, tier * 1.5) - recoil;
         if (mod.type === "pulse") {
-          ctx.beginPath();
-          ctx.moveTo(-8.5, -recoil);
-          ctx.lineTo(-12.5, -len);
-          ctx.lineTo(12.5, -len);
-          ctx.lineTo(8.5, -recoil);
-          ctx.closePath();
-          ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-8.5, -recoil); ctx.lineTo(-12.5, -len); ctx.lineTo(12.5, -len); ctx.lineTo(8.5, -recoil); ctx.closePath(); ctx.fill();
         } else if (mod.type === "heal") {
-          ctx.fillRect(-3.5, -len, 7, len);
-          ctx.fillRect(-8.5, -len * 0.65, 17, 4.2);
+          ctx.fillRect(-3.5, -len, 7, len); ctx.fillRect(-8.5, -len * 0.65, 17, 4.2);
         } else if (tier >= 3) {
-          ctx.fillRect(-9.5, -len * 0.85, 3.8, len * 0.85);
-          ctx.fillRect(5.7, -len * 0.85, 3.8, len * 0.85);
-          ctx.fillRect(-2.7, -len * 1.12, 5.4, len * 1.12);
+          ctx.fillRect(-9.5, -len * 0.85, 3.8, len * 0.85); ctx.fillRect(5.7, -len * 0.85, 3.8, len * 0.85); ctx.fillRect(-2.7, -len * 1.12, 5.4, len * 1.12);
         } else {
           ctx.fillRect(-3, -len, 6, len);
         }
-
         if (tier >= 3) {
           ctx.strokeStyle = tier >= 9 ? "#38e8ff" : (mod.rare ? "#fde047" : "#f8fafc");
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(-r - 4, 4);
-          ctx.lineTo(-r + 2, -6);
-          ctx.moveTo(r + 4, 4);
-          ctx.lineTo(r - 2, -6);
-          ctx.stroke();
+          ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-r - 4, 4); ctx.lineTo(-r + 2, -6); ctx.moveTo(r + 4, 4); ctx.lineTo(r - 2, -6); ctx.stroke();
         }
         ctx.restore();
 
         ctx.fillStyle = "#091224";
-        ctx.strokeStyle = isWarn ? "#ff4d6d" : (tier >= 11 ? "#ffffff" : (mod.rare ? "#fde047" : color));
+        ctx.strokeStyle = isWarn ? "#ff4d6d" : (tier >= 13 ? "#ffffff" : (mod.rare ? "#fde047" : color));
         ctx.lineWidth = tier >= 4 ? 3 : 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = mod.overclock ? "#fde047" : color;
-        ctx.beginPath();
-        ctx.arc(0, 0, 3.5 + Math.min(5, tier * 0.45), 0, Math.PI * 2);
-        ctx.fill();
-
+        ctx.beginPath(); ctx.arc(0, 0, 3.5 + Math.min(6, tier * 0.42), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
@@ -1708,16 +1680,9 @@
         ctx.beginPath(); ctx.moveTo(0, canvas.height - 28); ctx.lineTo(canvas.width, canvas.height - 28); ctx.stroke();
 
         state.evoRings.forEach(function (ring) {
-          ctx.save();
-          ctx.strokeStyle = ring.color;
-          ctx.globalAlpha = Math.max(0, ring.life / ring.maxLife);
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+          ctx.save(); ctx.strokeStyle = ring.color; ctx.globalAlpha = Math.max(0, ring.life / ring.maxLife);
+          ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         });
-
         state.beams.forEach(function (b) { ctx.save(); ctx.shadowColor = b.color; ctx.shadowBlur = 14; ctx.strokeStyle = b.color; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore(); });
         state.projectiles.forEach(function (p) { ctx.save(); ctx.shadowColor = p.color; ctx.shadowBlur = 12; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
         state.shards.forEach(function (sh) { ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(sh.rot); ctx.fillStyle = sh.color; ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-6,-4.5); ctx.lineTo(-6,4.5); ctx.closePath(); ctx.fill(); ctx.restore(); });
@@ -1725,7 +1690,7 @@
           const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
           const r = (e.baseR || e.r) * (0.58 + 0.42 * hpRatio); e.r = r;
           ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0);
-          ctx.fillStyle = e.hitFlash > 0.25 ? "#fff7ed" : (e.prismatic ? "#e879f9" : (e.sides === 6 ? "#e11d48" : "#6366f1"));
+          ctx.fillStyle = e.hitFlash > 0.25 ? "#fff7ed" : (e.slowTimer > 0 ? "#38e8ff" : (e.prismatic ? "#e879f9" : (e.sides === 6 ? "#e11d48" : "#6366f1")));
           ctx.strokeStyle = e.regen > 0 ? "#22e584" : "#f8fafc"; ctx.lineWidth = 2;
           ctx.beginPath();
           for (let s = 0; s < e.sides; s++) { const a = (s / e.sides) * Math.PI * 2; if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -1791,16 +1756,14 @@
         catBtn.textContent = "🧬 T-" + (getHighestGridTier() >= 2 ? (getHighestGridTier() - 1) : 1) + " (" + catCost + "⚡)";
         catBtn.disabled = state.introOpen || state.gameOver || gridFull || state.energy < catCost;
         document.getElementById("btnSpawn").disabled = state.introOpen || state.energy < 10 || state.gameOver || gridFull;
+        document.getElementById("btnShock").disabled = state.introOpen || state.energy < SHOCK_COST || state.gameOver;
       }
 
       document.getElementById("btnStartGame").addEventListener("click", function () {
         state.introOpen = false;
         document.getElementById("introModal").classList.remove("show");
-        ensureAudio();
-        unlockAndStartMusic();
-        renderBoard();
-        renderHud();
-        updateCoachTriggers();
+        ensureAudio(); unlockAndStartMusic();
+        renderBoard(); renderHud(); updateCoachTriggers();
       });
 
       document.getElementById("btnRules").addEventListener("click", function () { document.getElementById("rulesModal").classList.add("show"); });
@@ -1833,6 +1796,23 @@
         addModuleSafe(createModule(freeStall ? 2 : 1, freeStall));
         state.shake = 5; showToast(freeStall ? "✨ Stallo! Dorato gratis" : "-12 ⚡ · Surge", freeStall ? "gold" : null);
         playTone(740, 0.12, "triangle", 0.07); renderHud();
+      });
+      document.getElementById("btnShock").addEventListener("click", function () {
+        if (state.introOpen || state.gameOver || state.energy < SHOCK_COST) return;
+        state.energy -= SHOCK_COST;
+        const visible = getVisibleEnemies();
+        const dmg = 26 + getHighestGridTier() * 14 + state.wave * 5;
+        for (let i = 0; i < visible.length; i++) {
+          const e = visible[i];
+          damageEnemy(e, dmg);
+          e.slowTimer = 3.5;
+          spawnText(e.x, Math.max(24, e.y - e.r - 10), "⚡ " + Math.round(dmg), "#38e8ff");
+        }
+        spawnEvoRing(canvas.width * 0.5, canvas.height * 0.5, "#38e8ff");
+        state.shake = Math.max(state.shake, 11);
+        playTone(320, 0.22, "sawtooth", 0.07);
+        showToast("⚡ SHOCK! -" + SHOCK_COST + " ⚡ · Danno & Rallento", "violet");
+        renderHud();
       });
       document.getElementById("btnCatalyst").addEventListener("click", function () {
         const cost = getCatalystCost();
