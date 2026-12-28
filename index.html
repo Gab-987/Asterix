@@ -416,7 +416,7 @@
 
       <div class="guide-compact">
         <div class="guide-box"><strong>🧩 Unisci &amp; 🔥 FEVER</strong>Trascina due pezzi uguali per farli salire. Ogni unione carica FEVER: al 100% i cannoni sparano più forte e più in fretta!</div>
-        <div class="guide-box"><strong>🔫 Cannoni infiniti</strong>Max 6 attivi; si evolvono all'infinito (Mk.I→V, poi ∞2, ∞3…) con doppie canne e anelli orbitali.</div>
+        <div class="guide-box"><strong>🔫 Cannoni infiniti</strong>Max 6 attivi; cambiano forma, canne, colori e satelliti in continuo man mano che fondi.</div>
         <div class="guide-box"><strong>🅿️ PARK (15s + 5s)</strong>Se la griglia è piena sequestra cannoni (riduce il tetto). In PARK: 15s fermi, poi allarme 5s e si rompe.</div>
         <div class="guide-box"><strong>💚 Scafo &amp; 🔧</strong>La nave si cura di +1 ogni 20s. Tocca le capsule 🔧 nell'arena per ripararla subito.</div>
       </div>
@@ -505,12 +505,12 @@
       <h2>📋 Guida per tutti</h2>
       <div class="rules-list">
         <div><strong>🧩 Pezzi:</strong> ⚡ Laser, 🔮 Rimbalzo, 💥 Impulso, 🛡️ Riparo. Unisci due uguali per farli salire.</div>
-        <div><strong>🔫 Cannoni infiniti:</strong> ogni 5 Tier sbloccano nuove canne, alette e anelli orbitali (Mk.I→V, ∞2, ∞3…).</div>
+        <div><strong>🔫 Cannoni infiniti:</strong> evoluzione continua (forma, canne, colori e satelliti) senza scritte in arena.</div>
         <div><strong>🔥 FEVER:</strong> barra in alto a destra. Si riempie unendo pezzi e attiva una raffica super veloce.</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (-1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato.</div>
         <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni pigiato finché si riempie tutto il pulsante; rimuove metà dei pezzi più piccoli e dimezza i punti.</div>
-        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per fondere pezzi di livello diverso.</div>
+        <div><strong>4. 🧬 T-1:</strong> Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> elimina un pezzo e toglie il 10% di energia.</div>
         <div><strong>🅿️ PARK &amp; 💚 Scafo:</strong> sequestra cannoni a griglia piena (15s + 5s); nave +1 ogni 20s + 🔧.</div>
       </div>
@@ -569,20 +569,12 @@
       const SHOCK_HOLD_DURATION = 2.0;
 
       const TYPES = {
-        laser:  { icon: "⚡", color: "#38e8ff" },
-        bounce: { icon: "🔮", color: "#e879f9" },
-        pulse:  { icon: "💥", color: "#ffb020" },
-        heal:   { icon: "🛡️", color: "#22e584" }
+        laser:  { icon: "⚡", color: "#38e8ff", hue: 192 },
+        bounce: { icon: "🔮", color: "#e879f9", hue: 292 },
+        pulse:  { icon: "💥", color: "#ffb020", hue: 34 },
+        heal:   { icon: "🛡️", color: "#22e584", hue: 152 }
       };
       const TYPE_KEYS = Object.keys(TYPES);
-      const EVO_PALETTES = [
-        { primary: "#38e8ff", secondary: "#1d4ed8", rim: "#bae6fd" },
-        { primary: "#c084fc", secondary: "#9333ea", rim: "#f3e8ff" },
-        { primary: "#ffb020", secondary: "#ea580c", rim: "#fef08a" },
-        { primary: "#22e584", secondary: "#047857", rim: "#bbf7d0" },
-        { primary: "#fb7185", secondary: "#be123c", rim: "#ffe4e6" },
-        { primary: "#facc15", secondary: "#ca8a04", rim: "#ffffff" }
-      ];
       const SECTORS = [
         { name: "Settore I · Nebulosa",      accent: "#38e8ff", perk: "Base" },
         { name: "Settore II · Risonanza",     accent: "#c084fc", perk: "Rimbalzi +1" },
@@ -625,22 +617,25 @@
       }
       function getCannonEvolution(mod) {
         const tier = Math.max(1, Number(mod.tier) || 1);
-        const stage = Math.floor((tier - 1) / 5);
-        const mk = ((tier - 1) % 5) + 1;
-        const baseIdx = TYPE_KEYS.indexOf(mod.type);
-        const pal = mod.wildcard
-          ? { primary: "#ffffff", secondary: "#a855f7", rim: "#fde047" }
-          : EVO_PALETTES[(Math.max(0, baseIdx) + stage) % EVO_PALETTES.length];
-        const tag = stage > 0 ? "T" + tier + "·∞" + (stage + 1) : "T" + tier;
+        const info = TYPES[mod.type] || TYPES.laser;
+        const evo = Math.log2(tier + 1);
+        const hue = mod.wildcard
+          ? (state.time * 120) % 360
+          : (info.hue + (tier - 1) * 26) % 360;
+        const sat = mod.wildcard ? "95%" : "88%";
+        const primary = "hsl(" + hue.toFixed(0) + ", " + sat + ", 60%)";
+        const secondary = "hsl(" + ((hue + 28) % 360).toFixed(0) + ", " + sat + ", 34%)";
+        const rim = "hsl(" + ((hue + 14) % 360).toFixed(0) + ", 100%, 84%)";
         return {
           tier: tier,
-          stage: stage,
-          mk: mk,
-          barrelCount: Math.min(4, 1 + Math.floor((tier - 1) / 2)),
-          wingCount: Math.min(3, Math.floor(tier / 3)),
-          orbitRings: Math.min(4, stage + (tier >= 3 ? 1 : 0)),
-          palette: pal,
-          tag: tag
+          evo: evo,
+          radius: 10.5 + Math.min(7.5, evo * 1.8),
+          barrels: Math.min(4, 1 + Math.floor(evo * 0.75)),
+          facets: Math.min(10, 6 + Math.floor(evo * 1.2)),
+          satellites: Math.min(6, Math.floor(evo * 1.35)),
+          primary: primary,
+          secondary: secondary,
+          rim: rim
         };
       }
       function getSectorInfo(wave) {
@@ -1340,7 +1335,7 @@
       function getVisibleEnemies() { return state.enemies.filter(isEnemyReadyToBeHit); }
       function getCannonPos(slotIndex, total) {
         const margin = 38, usable = Math.max(40, canvas.width - margin * 2);
-        return { x: total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1), y: canvas.height - 26 };
+        return { x: total === 1 ? canvas.width * 0.5 : margin + (usable * slotIndex) / (total - 1), y: canvas.height - 34 };
       }
       function damageEnemy(e, dmg) { if (e.shield > 0) { const abs = Math.min(e.shield, dmg); e.shield -= abs; e.hp -= (dmg - abs); } else e.hp -= dmg; e.hitFlash = 1; }
       function spawnEnemy() {
@@ -1374,9 +1369,9 @@
           if (mod.cooldown > 0) continue;
           mod.cooldown = 1.15; mod.recoil = 1;
           const evo = getCannonEvolution(mod);
-          const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1) * (1 + evo.stage * 0.25);
+          const dmg = mod.tier * 11 * (mod.overclock ? 1.5 : 1) * (1 + evo.evo * 0.14);
           damageEnemy(target, dmg);
-          state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: evo.palette.primary, life: 0.14 });
+          state.beams.push({ x1: pos.x, y1: pos.y - 10, x2: target.x, y2: target.y, color: evo.primary, life: 0.14 });
         }
       }
 
@@ -1510,100 +1505,74 @@
 
       function drawCannonTurret(pos, mod, slotIdx) {
         const evo = getCannonEvolution(mod);
-        const recoilPx = (mod.recoil || 0) * 6;
+        const recoilPx = (mod.recoil || 0) * 5.5;
         const aim = typeof mod.aimAngle === "number" ? mod.aimAngle : -Math.PI / 2;
-        const rBase = 11 + Math.min(8, evo.mk * 1.35);
+        const r = evo.radius;
 
         ctx.save();
         ctx.translate(pos.x, pos.y);
 
-        // Anelli orbitali infiniti
-        for (let ring = 0; ring < evo.orbitRings; ring++) {
-          const rad = rBase + 6 + ring * 4.2;
-          const dir = ring % 2 === 0 ? 1 : -1;
-          ctx.save();
-          ctx.rotate(state.time * (1.2 + ring * 0.45) * dir + slotIdx);
-          ctx.strokeStyle = evo.palette.primary;
-          ctx.globalAlpha = 0.42;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Alette laterali per evoluzioni alte
-        if (evo.wingCount > 0) {
-          ctx.fillStyle = evo.palette.secondary;
-          ctx.strokeStyle = evo.palette.rim;
-          ctx.lineWidth = 1.2;
-          for (let w = 0; w < evo.wingCount; w++) {
-            const offset = rBase + 3 + w * 4;
+        // Satelliti leggeri in rotazione continua
+        if (evo.satellites > 0) {
+          const orbitR = r + 7 + (evo.evo % 2) * 2.5;
+          const speed = (0.9 + evo.evo * 0.22) * (slotIdx % 2 === 0 ? 1 : -1);
+          for (let k = 0; k < evo.satellites; k++) {
+            const a = state.time * speed + (k / evo.satellites) * Math.PI * 2;
+            const sx = Math.cos(a) * orbitR;
+            const sy = Math.sin(a) * orbitR;
+            ctx.fillStyle = evo.rim;
             ctx.beginPath();
-            ctx.moveTo(-offset, 4);
-            ctx.lineTo(-offset - 7, -4);
-            ctx.lineTo(-offset + 1, -8);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(offset, 4);
-            ctx.lineTo(offset + 7, -4);
-            ctx.lineTo(offset - 1, -8);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
+            ctx.arc(sx, sy, 2.2 + Math.min(1.6, evo.evo * 0.2), 0, Math.PI * 2);
+            ctx.fill();
           }
         }
 
-        // Canne orientate verso il bersaglio con rinculo
+        // Canne orientate verso il bersaglio
         ctx.save();
         ctx.rotate(aim + Math.PI / 2);
-        const barrelLen = 15 + Math.min(12, evo.mk * 1.9) - recoilPx;
-        const count = evo.barrelCount;
-        const spread = count === 1 ? 0 : Math.min(11, 3.6 + evo.stage * 1.2);
-        for (let b = 0; b < count; b++) {
-          const bx = count === 1 ? 0 : (b - (count - 1) / 2) * spread;
-          const bw = count >= 3 ? 3.4 : 4.8;
-          ctx.fillStyle = evo.palette.secondary;
-          ctx.strokeStyle = evo.palette.rim;
-          ctx.lineWidth = 1.1;
-          ctx.fillRect(bx - bw / 2, -barrelLen, bw, barrelLen);
-          ctx.strokeRect(bx - bw / 2, -barrelLen, bw, barrelLen);
-          ctx.fillStyle = evo.palette.primary;
-          ctx.fillRect(bx - bw / 2 + 0.8, -barrelLen, Math.max(1.2, bw - 1.6), 4.5);
+        const len = 13 + Math.min(10, evo.evo * 2.4) - recoilPx;
+        const spread = evo.barrels === 1 ? 0 : 4.2 + Math.min(5, evo.evo * 0.9);
+        ctx.fillStyle = evo.secondary;
+        ctx.strokeStyle = evo.rim;
+        ctx.lineWidth = 1;
+        for (let b = 0; b < evo.barrels; b++) {
+          const bx = evo.barrels === 1 ? 0 : (b - (evo.barrels - 1) / 2) * spread;
+          const bw = evo.barrels >= 3 ? 3 : 4.2;
+          ctx.fillRect(bx - bw / 2, -len, bw, len);
+          ctx.strokeRect(bx - bw / 2, -len, bw, len);
         }
         ctx.restore();
 
-        // Scafo centrale del cannone
-        const grad = ctx.createRadialGradient(-3, -3, 2, 0, 0, rBase);
-        grad.addColorStop(0, evo.palette.rim);
-        grad.addColorStop(0.45, evo.palette.primary);
-        grad.addColorStop(1, evo.palette.secondary);
-        ctx.fillStyle = grad;
-        ctx.strokeStyle = mod.overclock || state.feverTimer > 0 ? "#fde047" : "#f8fafc";
-        ctx.lineWidth = mod.overclock ? 2.2 : 1.5;
+        // Scafo poligonale in evoluzione continua
+        ctx.save();
+        ctx.rotate(state.time * 0.35 * (slotIdx % 2 === 0 ? 1 : -1));
+        ctx.fillStyle = evo.primary;
+        ctx.strokeStyle = mod.overclock || state.feverTimer > 0 ? "#fde047" : evo.rim;
+        ctx.lineWidth = mod.overclock || state.feverTimer > 0 ? 2 : 1.3;
         ctx.beginPath();
-        ctx.arc(0, 0, rBase, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
+        for (let i = 0; i < evo.facets; i++) {
+          const ang = (i / evo.facets) * Math.PI * 2;
+          const rad = (evo.evo >= 2.2 && i % 2 === 1) ? r * 0.78 : r;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
 
-        // Icona interna
-        ctx.fillStyle = "#060b16";
-        ctx.font = "900 10px system-ui";
+        // Nucleo centrale
+        ctx.fillStyle = "rgba(6, 11, 24, 0.75)";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 9.5px system-ui";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(mod.wildcard ? "🃏" : TYPES[mod.type].icon, 0, 0.5);
-
-        // Etichetta evoluzione infinita sotto il cannone
-        ctx.fillStyle = "rgba(6, 11, 24, 0.88)";
-        ctx.strokeStyle = evo.palette.primary;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(-22, rBase + 3, 44, 12, 5);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "800 8px system-ui";
-        ctx.fillText(evo.tag, 0, rBase + 9.5);
 
         ctx.restore();
       }
