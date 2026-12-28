@@ -37,7 +37,7 @@
       gap: 4px;
     }
     .app.shock-gold { animation: shockGold 0.42s ease; }
-    .app.shock-violet { animation: shockViolet 0.52s ease; }
+    .app.shock-violet { animation: shockViolet 0.65s ease; }
     .app.shock-red { animation: shockRed 0.42s ease; }
     .hud {
       display: grid; grid-template-columns: repeat(5, 1fr) auto auto auto auto; gap: 4px; align-items: center;
@@ -428,7 +428,7 @@
     @keyframes mergeBurst { 0% { transform: scale(1.32); } 100% { transform: scale(1); } }
     @keyframes shockBlast { 0% { transform: scale(1.25); background: rgba(232,121,249,0.65); } 100% { transform: scale(1); background: transparent; } }
     @keyframes shockGold { 0% { box-shadow: inset 0 0 0 0 transparent; } 35% { box-shadow: inset 0 0 55px rgba(250,204,21,0.36); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
-    @keyframes shockViolet { 0% { box-shadow: inset 0 0 0 0 transparent; } 35% { box-shadow: inset 0 0 75px rgba(184,92,255,0.55); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+    @keyframes shockViolet { 0% { box-shadow: inset 0 0 0 0 transparent; } 25% { box-shadow: inset 0 0 110px rgba(254,240,138,0.88); } 65% { box-shadow: inset 0 0 85px rgba(184,92,255,0.65); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
     @keyframes shockRed { 0% { box-shadow: inset 0 0 0 0 transparent; } 35% { box-shadow: inset 0 0 55px rgba(255,77,109,0.38); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
     @keyframes popIn { from { transform: scale(0.84); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
   </style>
@@ -450,7 +450,7 @@
         <div class="guide-btns-title">🎛️ Cosa fanno i pulsanti</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (30s · -1/10 ⚡):</strong> spinta rapida o pezzo Dorato se sei bloccato.</div>
-        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni premuto finché si riempie; toglie metà dei pezzi più piccoli e dimezza i punti.</div>
+        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> esplosione atomica, toglie metà dei pezzi più piccoli e 7s di polvere.</div>
         <div><strong>4. 🧬 T-1 (30s):</strong> si carica da sinistra a destra in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> butti un pezzo e perdi il 10% di energia.</div>
         <div><strong>ℹ️ 🏆 🎵 🔊:</strong> regole, classifica, musica e suoni.</div>
@@ -536,7 +536,7 @@
         <div><strong>🔥 FEVER:</strong> barra in alto a destra. Si riempie unendo pezzi e attiva una raffica super veloce.</div>
         <div><strong>1. Genera (-1/10 ⚡):</strong> chiama un pezzo nuovo (ogni 8 è Dorato).</div>
         <div><strong>2. Surge (30s · -1/10 ⚡):</strong> aiuto rapido o pezzo Dorato se sei bloccato; si ricarica ogni 30 secondi.</div>
-        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> tieni pigiato finché si riempie tutto il pulsante; rimuove metà dei pezzi più piccoli e dimezza i punti.</div>
+        <div><strong>3. Shock (tieni 2s · -1/2 score):</strong> esplosione atomica su tutti gli asteroidi, rimuove metà dei pezzi più piccoli, dimezza i punti e per 7s arrivano solo asteroidi polverizzati.</div>
         <div><strong>4. 🧬 T-1 (30s):</strong> si carica da sinistra a destra in 30s; Jolly 🃏 per unire pezzi di livello diverso.</div>
         <div><strong>🗑️ Ricicla (-1/10 ⚡):</strong> elimina un pezzo e toglie il 10% di energia.</div>
         <div><strong>🅿️ PARK &amp; 💚 Scafo:</strong> sequestra cannoni a griglia piena (15s + 5s); nave +1 ogni 20s + 🔧.</div>
@@ -594,6 +594,7 @@
       const PARK_DESTRUCT_COUNTDOWN = 5.0;
       const SHOCK_COST = 20;
       const SHOCK_HOLD_DURATION = 2.0;
+      const SHOCK_DUST_DURATION = 7.0;
       const SURGE_COOLDOWN = 30.0;
       const CATALYST_COOLDOWN = 30.0;
 
@@ -755,7 +756,8 @@
         buffFire: 0, buffSpawn: 0, buffShield: 0, buffPickerTimer: 0,
         modifierIdx: 0, combo: 0, comboTimer: 0, fever: 0, feverTimer: 0, hitstop: 0,
         questIdx: 0, questProgress: 0, toastTimer: 0, coachPollTimer: 0, scoreSavedThisRun: false,
-        enemies: [], shards: [], beams: [], particles: [], texts: [], evoRings: [],
+        enemies: [], shards: [], beams: [], particles: [], texts: [], evoRings: [], shockwaves: [],
+        shockDustTimer: 0, shockFlashAlpha: 0,
         shake: 0, time: 0, tension: 0, gameOver: false, gameOverPlayed: false, lastTriumphAt: -99,
         sound: true, music: true, musicStep: 0, musicTimer: 999, audioCtx: null, musicBus: null, drag: null,
         valueZoomAnim: false,
@@ -791,6 +793,53 @@
         if (shockFillEl) shockFillEl.style.width = "0%";
         if (showMsg && hadProgress) showToast("Shock annullato: tieni 2s");
       }
+      function triggerAtomicShockwave() {
+        const cw = canvas ? canvas.width : 360;
+        const ch = canvas ? canvas.height : 280;
+        const cx = cw * 0.5;
+        const cy = ch * 0.45;
+        const maxR = Math.hypot(cw, ch) * 0.72;
+
+        state.shockFlashAlpha = 0.92;
+        state.shake = Math.max(state.shake, 26);
+        state.hitstop = 0.09;
+        state.shockDustTimer = SHOCK_DUST_DURATION;
+
+        state.shockwaves.push({ x: cx, y: cy, r: 14, maxR: maxR, life: 0.9, maxLife: 0.9, color: "#fef08a" });
+        state.shockwaves.push({ x: cx, y: cy, r: 8, maxR: maxR * 0.85, life: 1.05, maxLife: 1.05, color: "#e879f9" });
+
+        let destroyed = 0;
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          destroyed++;
+          spawnEvoRing(e.x, e.y, "#fde047");
+          spawnHitParticles(e.x, e.y, "#ff4d6d", 16);
+          spawnHitParticles(e.x, e.y, "#fef08a", 12);
+          state.shockwaves.push({ x: e.x, y: e.y, r: 6, maxR: Math.max(55, e.r * 3.4), life: 0.55, maxLife: 0.55, color: "#fb923c" });
+        }
+        if (destroyed > 0) {
+          const bonusPts = destroyed * 10 * state.wave;
+          state.score += bonusPts;
+          state.kills += destroyed;
+          advanceQuest("kills", destroyed);
+          spawnText(cx, cy - 16, "☢️ ATOMICA x" + destroyed + "!", "#fef08a");
+        }
+        state.enemies = [];
+        state.shards = [];
+
+        for (let k = 0; k < 46; k++) {
+          const ang = (k / 46) * Math.PI * 2 + Math.random() * 0.14;
+          const spd = 120 + Math.random() * 290;
+          state.particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.75 + Math.random() * 0.45,
+            maxLife: 1.2,
+            color: PRISM_COLORS[k % PRISM_COLORS.length]
+          });
+        }
+      }
       function executeShock() {
         cancelShockHold(false);
         if (!canActivateShock()) return;
@@ -802,9 +851,10 @@
         const removedIndices = [];
         for (let i = 0; i < removeCount; i++) { removedIndices.push(entries[i].idx); state.grid[entries[i].idx] = null; }
         state.energy -= SHOCK_COST;
+        triggerAtomicShockwave();
         const oldScore = state.score, newScore = Math.floor(oldScore / 2);
         playSeizeDownSound();
-        showToast("💥 SHOCK! -" + removeCount + " carte & Score ÷2", "violet");
+        showToast("☢️ SHOCK ATOMICO! -" + removeCount + " carte · Score ÷2 · 7s polvere", "violet");
         renderBoard(null, null, removedIndices); renderHud();
         animateValueZoomFly(document.getElementById("hudScore"), oldScore, newScore, "💥 ", "#ff4d6d", function () { state.score = newScore; });
       }
@@ -1354,26 +1404,32 @@
         e.hitFlash = 1;
         e.hitPulse = 0.28;
         syncEnemyRadius(e);
-        spawnHitParticles(e.x, e.y, color || "#fde047", 5);
+        spawnHitParticles(e.x, e.y, color || "#fde047", e.dust ? 3 : 5);
         spawnText(e.x + (Math.random() - 0.5) * 18, e.y - e.r - 4, "-" + actual, color || "#fef08a");
       }
 
       function spawnEnemy() {
-        const w = Math.max(80, canvas.width), hpBase = (20 + state.wave * 6.5) * (1 + Math.min(3.5, (state.wave - 1) * 0.07));
-        const sides = state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3);
-        const radius = (sides === 6 ? 25 : 18);
+        const w = Math.max(80, canvas.width);
+        const isDust = state.shockDustTimer > 0;
+        const hpBase = isDust
+          ? Math.max(6, (8 + state.wave * 2.2) * 0.45)
+          : (20 + state.wave * 6.5) * (1 + Math.min(3.5, (state.wave - 1) * 0.07));
+        const sides = isDust ? 3 : (state.wave % 5 === 0 ? 6 : (Math.random() < 0.5 ? 4 : 3));
+        const radius = isDust ? (5.5 + Math.random() * 2.5) : (sides === 6 ? 25 : 18);
+        const spd = isDust ? (44 + Math.random() * 24) : (20 + Math.min(32, state.wave * 1.3));
         state.enemies.push({
-          x: 28 + Math.random() * Math.max(20, w - 56), y: -radius - 16, r: radius, baseR: radius,
-          hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: false, prismatic: false,
-          hitFlash: 0, hitPulse: 0, baseSpeed: 20 + Math.min(32, state.wave * 1.3), speed: 20 + Math.min(32, state.wave * 1.3),
+          x: 24 + Math.random() * Math.max(20, w - 48), y: -radius - 14, r: radius, baseR: radius,
+          hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: false, prismatic: false, dust: isDust,
+          hitFlash: 0, hitPulse: 0, baseSpeed: spd, speed: spd,
           slowTimer: 0, sides: sides, rot: Math.random() * Math.PI * 2
         });
       }
       function spawnPrismaticAsteroid() {
+        if (state.shockDustTimer > 0) { spawnEnemy(); return; }
         const w = Math.max(80, canvas.width), hpBase = (42 + state.wave * 10) * 1.1;
         state.enemies.push({
           x: 38 + Math.random() * Math.max(20, w - 76), y: -45, r: 29, baseR: 29,
-          hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: true, prismatic: true,
+          hp: hpBase, maxHp: hpBase, shield: 0, regen: 0, core: true, prismatic: true, dust: false,
           hitFlash: 0, hitPulse: 0, baseSpeed: 17, speed: 17, slowTimer: 0, sides: 8, rot: Math.random() * Math.PI * 2
         });
       }
@@ -1422,6 +1478,8 @@
         state.time += dt; state.runElapsed += dt;
         computeTension();
         updateShockHold(dt);
+        if (state.shockDustTimer > 0) state.shockDustTimer = Math.max(0, state.shockDustTimer - dt);
+        if (state.shockFlashAlpha > 0) state.shockFlashAlpha = Math.max(0, state.shockFlashAlpha - dt * 1.65);
         if (state.surgeCooldown > 0) state.surgeCooldown = Math.max(0, state.surgeCooldown - dt);
         if (!state.catalystReady) {
           state.catalystCharge = Math.min(CATALYST_COOLDOWN, state.catalystCharge + dt);
@@ -1493,7 +1551,8 @@
         if (!gridFull && (state.spawnTimer += dt) >= effSpawnInterval) { state.spawnTimer = 0; addModuleSafe(createModule(1)); }
         if ((state.prismTimer -= dt) <= 0) { state.prismTimer = state.prismInterval; spawnPrismaticAsteroid(); }
         if ((state.waveTimer += dt) >= 12) { state.waveTimer = 0; const prevSector = getSectorInfo(state.wave).index; state.wave += 1; saveBest(); const sec = getSectorInfo(state.wave); if (sec.index !== prevSector) applySectorMutation(sec.index); }
-        if (Math.random() < dt * (0.58 + Math.min(1.4, state.wave * 0.065))) spawnEnemy();
+        const spawnRate = state.shockDustTimer > 0 ? 2.8 : (0.58 + Math.min(1.4, state.wave * 0.065));
+        if (Math.random() < dt * spawnRate) spawnEnemy();
         fireModules(dt);
 
         for (let i = state.shards.length - 1; i >= 0; i--) {
@@ -1510,12 +1569,12 @@
 
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
-          e.y += e.speed * dt; e.rot += dt * 1.1;
+          e.y += e.speed * dt; e.rot += dt * (e.dust ? 3.2 : 1.1);
           e.hitFlash = Math.max(0, (e.hitFlash || 0) - dt * 5.2);
           e.hitPulse = Math.max(0, (e.hitPulse || 0) - dt * 1.6);
           syncEnemyRadius(e);
           if (e.y >= canvas.height - 16) {
-            if (state.buffShield <= 0) { state.hp -= Math.max(3.5, e.sides * 1.2); state.shake = 8; }
+            if (state.buffShield <= 0) { state.hp -= e.dust ? 1.2 : Math.max(3.5, e.sides * 1.2); state.shake = e.dust ? 3 : 8; }
             e.hp = 0;
           }
         }
@@ -1523,9 +1582,9 @@
           if (e.hp <= 0) {
             if (e.y < canvas.height - 16) {
               if (e.prismatic) explodePrismatic(e);
-              else { spawnEvoRing(e.x, e.y, "#38e8ff"); spawnHitParticles(e.x, e.y, "#ffb020", 12); }
-              const pts = 10 * state.wave;
-              state.score += pts; state.energy += Math.round(2 * state.ascEnergyMult); state.kills += 1;
+              else { spawnEvoRing(e.x, e.y, e.dust ? "#fde047" : "#38e8ff"); spawnHitParticles(e.x, e.y, e.dust ? "#e879f9" : "#ffb020", e.dust ? 5 : 12); }
+              const pts = (e.dust ? 3 : 10) * state.wave;
+              state.score += pts; state.energy += Math.round((e.dust ? 1 : 2) * state.ascEnergyMult); state.kills += 1;
               spawnText(e.x, e.y - 8, "+" + pts, "#38e8ff");
               advanceQuest("kills", 1); saveBest();
             }
@@ -1534,6 +1593,7 @@
           return true;
         });
 
+        state.shockwaves.forEach(function (sw) { sw.life -= dt; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 6.5); }); state.shockwaves = state.shockwaves.filter(function (sw) { return sw.life > 0; });
         state.evoRings.forEach(function (r) { r.life -= dt; r.r += 90 * dt; }); state.evoRings = state.evoRings.filter(function (r) { return r.life > 0; });
         state.beams.forEach(function (b) { b.life -= dt; }); state.beams = state.beams.filter(function (b) { return b.life > 0; });
         state.particles.forEach(function (pt) { pt.x += (pt.vx || 0) * dt; pt.y += (pt.vy || 0) * dt; pt.life -= dt; }); state.particles = state.particles.filter(function (pt) { return pt.life > 0; });
@@ -1590,6 +1650,21 @@
         ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
         for (let s = 0; s < stars.length; s++) { const st = stars[s]; ctx.fillStyle = "rgba(224,242,254," + st.alpha + ")"; ctx.beginPath(); ctx.arc(st.x * canvas.width, st.y * canvas.height, st.r, 0, Math.PI * 2); ctx.fill(); }
+        if (state.shockFlashAlpha > 0) {
+          const grad = ctx.createRadialGradient(canvas.width * 0.5, canvas.height * 0.45, 10, canvas.width * 0.5, canvas.height * 0.45, Math.max(canvas.width, canvas.height) * 0.7);
+          grad.addColorStop(0, "rgba(255, 251, 235, " + state.shockFlashAlpha + ")");
+          grad.addColorStop(0.45, "rgba(232, 121, 249, " + (state.shockFlashAlpha * 0.55) + ")");
+          grad.addColorStop(1, "rgba(5, 8, 17, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        state.shockwaves.forEach(function (sw) {
+          const a = Math.max(0, sw.life / sw.maxLife);
+          ctx.strokeStyle = sw.color; ctx.globalAlpha = a;
+          ctx.lineWidth = 10 * a + 2;
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        });
         state.evoRings.forEach(function (r) { ctx.strokeStyle = r.color; ctx.globalAlpha = Math.max(0, r.life / 0.62); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; });
         state.beams.forEach(function (b) {
           ctx.strokeStyle = b.color; ctx.globalAlpha = Math.max(0, b.life / 0.16); ctx.lineWidth = 4.5;
@@ -1602,22 +1677,22 @@
         state.enemies.forEach(function (e) {
           const pulseScale = 1 + (e.hitPulse || 0) * 0.22;
           ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot || 0); ctx.scale(pulseScale, pulseScale);
-          ctx.fillStyle = e.hitFlash > 0.2 ? "#fff7ed" : (e.prismatic ? "#c026d3" : (e.sides === 6 ? "#e11d48" : "#6366f1"));
-          ctx.strokeStyle = e.hitFlash > 0.2 ? "#fde047" : "#f8fafc";
-          ctx.lineWidth = e.hitFlash > 0.2 ? 3 : 2;
+          ctx.fillStyle = e.hitFlash > 0.2 ? "#fff7ed" : (e.dust ? "#f472b6" : (e.prismatic ? "#c026d3" : (e.sides === 6 ? "#e11d48" : "#6366f1")));
+          ctx.strokeStyle = e.hitFlash > 0.2 ? "#fde047" : (e.dust ? "#fef08a" : "#f8fafc");
+          ctx.lineWidth = e.dust ? 1.2 : (e.hitFlash > 0.2 ? 3 : 2);
           ctx.beginPath();
           for (let s = 0; s < e.sides; s++) {
             const a = (s / e.sides) * Math.PI * 2;
             if (s === 0) ctx.moveTo(Math.cos(a) * e.r, Math.sin(a) * e.r); else ctx.lineTo(Math.cos(a) * e.r, Math.sin(a) * e.r);
           }
           ctx.closePath(); ctx.fill(); ctx.stroke();
-          if (e.hitFlash > 0.15) {
+          if (e.hitFlash > 0.15 && !e.dust) {
             ctx.strokeStyle = "rgba(253, 224, 71, " + Math.min(0.9, e.hitFlash) + ")";
             ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, e.r + 5, 0, Math.PI * 2); ctx.stroke();
           }
           ctx.restore();
           const hpRatio = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
-          if (hpRatio < 0.999) {
+          if (hpRatio < 0.999 && !e.dust) {
             const bw = Math.max(22, e.baseR * 1.45);
             ctx.fillStyle = "rgba(5, 8, 17, 0.78)"; ctx.fillRect(e.x - bw / 2, e.y - e.r - 9, bw, 4);
             ctx.fillStyle = hpRatio > 0.45 ? "#38e8ff" : "#ffb020"; ctx.fillRect(e.x - bw / 2, e.y - e.r - 9, bw * hpRatio, 4);
@@ -1671,6 +1746,8 @@
         if (state.shockHolding) {
           const rem = Math.max(0, SHOCK_HOLD_DURATION - state.shockHoldElapsed);
           btnShockLabelEl.textContent = "3. Shock " + rem.toFixed(1) + "s (-1/2 score)";
+        } else if (state.shockDustTimer > 0) {
+          btnShockLabelEl.textContent = "3. Polvere " + state.shockDustTimer.toFixed(1) + "s";
         } else {
           btnShockLabelEl.textContent = "3. Shock · Tieni 2s (-1/2 score)";
         }
@@ -1740,6 +1817,7 @@
         cancelShockHold(false);
         state.surgeCooldown = 0; state.catalystCharge = 0; state.catalystReady = false;
         btnCatalystEl.style.setProperty("--cat-p", "0%");
+        state.shockDustTimer = 0; state.shockFlashAlpha = 0; state.shockwaves = [];
         state.runElapsed = 0;
         state.grid = Array(GRID_SIZE).fill(null); state.reserve = [null, null, null];
         state.parkIdleTimers = [0, 0, 0]; state.parkIds = [null, null, null]; state.seizedSlots = [null, null, null];
