@@ -104,6 +104,15 @@
       pointer-events: none; display: none; box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
     }
     .ready-badge.show { display: block; }
+    .ver-badge {
+      position: absolute; bottom: 7px; right: 8px;
+      background: rgba(6, 11, 24, 0.72);
+      border: 1px solid rgba(147, 174, 208, 0.28);
+      color: rgba(226, 238, 255, 0.78);
+      font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em;
+      padding: 2px 7px; border-radius: 999px;
+      pointer-events: none; z-index: 6;
+    }
     .fever-meter {
       position: absolute; top: 34px; right: 8px; bottom: auto; width: 108px;
       background: rgba(8, 14, 28, 0.88); border: 1px solid rgba(255, 176, 32, 0.45);
@@ -467,6 +476,7 @@
       <div class="active-buffs" id="activeBuffs"></div>
       <div class="toast-banner" id="toastBanner"></div>
       <div class="ready-badge" id="readyBadge">⚡ PROSSIMO MODULO: 2X</div>
+      <div class="ver-badge" id="verBadge">Ver. 2.1</div>
       <div class="fever-meter">
         <span>FEVER</span>
         <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
@@ -512,7 +522,7 @@
       <h2>🎁 Evoluzioni & Scalata (T12)</h2>
       <div class="rules-list">
         <div><strong>🚀 Evoluzioni cannoni:</strong> T3+ alette e canne multiple, T5+ corona orbitante, T7+ nucleo Apex, T9–T12 anello d'energia supremo.</div>
-        <div><strong>📈 Tier dinamico:</strong> le carte salgono con l'ondata (T2 da 8, T3 da 18, T4 da 30) e con i tier alti in griglia.</div>
+        <div><strong>📈 Tier dinamico:</strong> le carte salgono con l'ondata (T2 da 8, T3 da 18, T4 da 30, T5 da 45) e con i tier alti in griglia.</div>
         <div><strong>🧬 Catalizzatore T-1:</strong> genera una carta di supporto vicina al tuo tier massimo.</div>
         <div><strong>🃏 Jolly Risonante:</strong> si fonde con qualsiasi carta dello stesso tipo (anche di tier diverso).</div>
         <div><strong>🎯 Bocche di fuoco:</strong> 5/6, 4/6, 3/6 con numero prima di `/` in rosso se sequestrati in PARK.</div>
@@ -550,6 +560,7 @@
 
   <script>
     (function () {
+      const APP_VERSION = "2.1";
       const SUPABASE_URL = "https://ekoerdbuyasvspjyrkpb.supabase.co";
       const SUPABASE_ANON_KEY = "sb_publishable_6MxXi52x16TLGUp5g1swxg_CuSKTHO3";
       const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -1702,6 +1713,7 @@
         document.getElementById("hudEnergy").textContent = String(Math.floor(state.energy));
         document.getElementById("hudScore").textContent = String(state.score);
         document.getElementById("hudBest").textContent = String(state.best.score);
+        document.getElementById("verBadge").textContent = "Ver. " + APP_VERSION;
 
         const q = QUEST_POOL[state.questIdx % QUEST_POOL.length];
         document.getElementById("questChip").textContent = "🎯 " + q.label + " (" + Math.min(q.target, state.questProgress) + "/" + q.target + ")";
